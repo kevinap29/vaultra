@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VaultraMcp.Abstractions/VaultraMcp.Abstractions.csproj" />
+    <Project Path="src/VaultraMcp.Core/VaultraMcp.Core.csproj" />
+    <Project Path="src/VaultraMcp.Providers.Sqlite/VaultraMcp.Providers.Sqlite.csproj" />
+    <Project Path="src/VaultraMcp.Providers.Qdrant/VaultraMcp.Providers.Qdrant.csproj" />
+    <Project Path="src/VaultraMcp.Providers.Obsidian/VaultraMcp.Providers.Obsidian.csproj" />
+    <Project Path="src/VaultraMcp.Embeddings.Onnx/VaultraMcp.Embeddings.Onnx.csproj" />
+    <Project Path="src/VaultraMcp.Embeddings.Http/VaultraMcp.Embeddings.Http.csproj" />
+    <Project Path="src/VaultraMcp.Server/VaultraMcp.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VaultraMcp.Tests/VaultraMcp.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,13 @@
+bin/
+obj/
+node_modules/
+dist/
+build/
+TestResults/
+frontend/.svelte-kit/
+frontend/build/
+src/VaultraMcp.Server/wwwroot/
+/data/
+/models/
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md

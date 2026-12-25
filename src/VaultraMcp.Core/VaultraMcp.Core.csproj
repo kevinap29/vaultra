@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>Vaultra MCP</Product>
+    <Company>Vaultra MCP Contributors</Company>
+    <Description>Shared engine, domain rules, VSA slices, OAuth 2.1 security, and MCP tools for Vaultra MCP.</Description>
+    <Copyright>MIT License</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VaultraMcp.Tests" />
+    <InternalsVisibleTo Include="VaultraMcp.Server" />
+    <InternalsVisibleTo Include="VaultraMcp.Providers.Sqlite" />
+    <InternalsVisibleTo Include="VaultraMcp.Providers.Qdrant" />
+    <InternalsVisibleTo Include="VaultraMcp.Providers.Obsidian" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultraMcp.Abstractions\VaultraMcp.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\db\migrations\001_init_control_plane.sql"
+                      Link="Data\Sql\001_init_control_plane.sql"
+                      LogicalName="VaultraMcp.Core.Sql.001_init_control_plane.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="11.11.0" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.11.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.4.2" PrivateAssets="all" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+</Project>

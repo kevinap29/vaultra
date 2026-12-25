@@ -1,0 +1,85 @@
+services:
+  vaultra:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ${VAULTRA_IMAGE:-ghcr.io/kevinap29/vaultra-mcp:1.0.0}
+    container_name: vaultra-mcp
+    restart: unless-stopped
+    mem_limit: 448m
+    ports:
+      - "127.0.0.1:${VAULTRA_PORT:-8100}:8100"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Vaultra__PublicBaseUrl: ${Vaultra__PublicBaseUrl:-http://127.0.0.1:8100}
+      Vaultra__ListenHost: 0.0.0.0
+      Vaultra__ListenPort: 8100
+      Vaultra__TrustProxyHeaders: ${Vaultra__TrustProxyHeaders:-false}
+      Vaultra__TrustCloudflareHeaders: ${Vaultra__TrustCloudflareHeaders:-false}
+      Vaultra__ControlPlaneSqlitePath: /app/data/vaultra-control.db
+      Vaultra__Storage__Provider: ${Vaultra__Storage__Provider:-sqlite}
+      Vaultra__Storage__DefaultNamespace: ${Vaultra__Storage__DefaultNamespace:-default}
+      Vaultra__Storage__Sqlite__DbPath: /app/data/vaultra-store.db
+      Vaultra__Storage__Qdrant__Url: ${Vaultra__Storage__Qdrant__Url:-http://qdrant:6333}
+      Vaultra__Storage__Qdrant__ApiKey: ${Vaultra__Storage__Qdrant__ApiKey:-}
+      Vaultra__Storage__Qdrant__PrimaryCollection: ${Vaultra__Storage__Qdrant__PrimaryCollection:-}
+      Vaultra__Storage__Qdrant__Profile: ${Vaultra__Storage__Qdrant__Profile:-standard}
+      Vaultra__Storage__Obsidian__VaultPath: /app/vault
+      Vaultra__Storage__Obsidian__SidecarIndexPath: /app/data/obsidian-sidecar.db
+      Vaultra__Embedding__Provider: ${Vaultra__Embedding__Provider:-onnx}
+      Vaultra__Embedding__Onnx__ModelDir: /app/models/bge-small-en-v1.5-onnx-q
+      Vaultra__Embedding__Ollama__BaseUrl: ${Vaultra__Embedding__Ollama__BaseUrl:-http://ollama:11434}
+      Vaultra__Auth__OwnerPassphraseHash: ${Vaultra__Auth__OwnerPassphraseHash:-}
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./vault:/app/vault
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8100/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  qdrant:
+    profiles: ["qdrant"]
+    image: qdrant/qdrant:v1.21.0
+    container_name: vaultra-qdrant
+    restart: unless-stopped
+    mem_limit: 300m
+    ports:
+      - "127.0.0.1:6333:6333"
+    environment:
+      QDRANT__SERVICE__API_KEY: ${Vaultra__Storage__Qdrant__ApiKey:-}
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    container_name: vaultra-ollama
+    restart: unless-stopped
+    mem_limit: 2048m
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  qdrant_storage:
+  ollama_data:

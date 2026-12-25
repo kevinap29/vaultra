@@ -1,0 +1,12 @@
+title = "Vaultra MCP Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude generated caches and non-secret synthetic prototype/test placeholders"
+paths = [
+  '''^graphify-out/''',
+  '''^_prototypes/''',
+  '''^tests/'''
+]

@@ -1,0 +1,144 @@
+<p align="center">
+  <img src="frontend/static/favicon.svg" alt="Vaultra MCP — Logo Constellation V" width="72" height="72" />
+</p>
+
+<h1 align="center">Vaultra MCP</h1>
+
+<p align="center">
+  <strong>Vault Memori Pluggable &amp; Local-First untuk AI Agent.</strong><br/>
+  SQLite Hybrid Search Tanpa Dependensi · Qdrant · Obsidian Markdown Vault · Dual <code>--stdio</code> &amp; Streamable HTTP · OAuth 2.1 + Operator Dashboard
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <strong>Bahasa Indonesia</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6366f1.svg" /></a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-6366f1.svg" />
+  <img alt="MCP 1.4.2" src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-f59e0b.svg" />
+  <img alt="SvelteKit 3 / Svelte 5" src="https://img.shields.io/badge/Dashboard-SvelteKit%203%20%2F%20Svelte%205-818cf8.svg" />
+</p>
+
+---
+
+## Kenapa Vaultra MCP?
+
+Mayoritas server memori AI agent mengunci kamu ke satu vector database saja, butuh infrastruktur cloud berat, atau memaksa memilih antara **catatan yang enak dibaca manusia** vs **pencarian semantik cepat untuk agent**.
+
+**Vaultra MCP** membebaskan kamu memilih backend storage, engine embedding, dan mode transport lewat konfigurasi sederhana — sambil tetap menyertakan **OAuth 2.1 + PKCE (`S256`)**, **SecretGuard**, **Hybrid RRF Search**, dan **Operator Dashboard** real-time dalam satu binary hemat RAM (cocok untuk laptop lokal maupun VPS 2 GB RAM).
+
+### Fitur Utama
+- **Storage Pluggable (`IMemoryStore`):**
+  - **`sqlite`** *(Default — Tanpa Dependensi Eksternal)*: SQLite WAL bawaan + FTS5 BM25 + float32 cosine vector + Hybrid RRF + `memory_links`. Langsung jalan tanpa Docker/Qdrant.
+  - **`qdrant`**: Backend Qdrant REST untuk skala produksi — mendukung mode `standard` dan profil kompatibilitas **`legacy-qdrant-flat`** (`agent_hub_memory` 384d Cosine unnamed + RFC 4122 UUIDv5 + `browse_only` otomatis untuk collection sekunder).
+  - **`obsidian`** *(Mode A — Primary Store)*: File `.md` dengan YAML frontmatter & `[[wikilinks]]` sebagai *Single Source of Truth*, dibantu sidecar index SQLite (SHA-256 + FTS5 + vector cache) dan file watcher.
+- **One-Way Mirror Opsional (`IMemoryMirror`):**
+  - **`obsidian`** *(Mode B — Proyeksi Satu Arah)*: Tetap pakai **Qdrant** atau **SQLite** sebagai storage utama sambil otomatis mengekspor memori ke file `.md` + `[[wikilinks]]` untuk Obsidian Graph View / Git / Syncthing — bebas konflik *two-way sync*.
+- **Embedding Pluggable (`IEmbeddingProvider` dengan `Document` / `Query` purpose):**
+  - **`none`** *(Default — Langsung Jalan)*: Pencarian lexical FTS5/BM25 murni tanpa model dan tanpa API key.
+  - **`onnx`**: Lokal & offline (`BAAI/bge-small-en-v1.5` INT8, CLS pooling + L2 norm, `EnableCpuMemArena=false`, `EnableMemoryPattern=false`, Linux `malloc_trim(0)`).
+  - **`ollama`**: Ollama lokal via `/api/embed` (mis. `nomic-embed-text`).
+  - **`openai`**: Endpoint OpenAI-compatible apa pun (OpenAI, OpenRouter, LM Studio, vLLM, LiteLLM, Jina, Together).
+  - **`gemini`**: Google Gemini API (`embedContent` dengan `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` dan header `x-goog-api-key`).
+- **Dual Transport MCP:**
+  - **Lokal `--stdio`:** Langsung pakai di Claude Desktop, Cursor, Windsurf, atau Antigravity tanpa setup OAuth (seluruh log dialirkan ketat ke `stderr`).
+  - **Remote Streamable HTTP (`/mcp`) + Operator Dashboard:** OAuth 2.1 + PKCE (`S256`), Dual RFC 9728 + RFC 8414, Static Bearer PAT (`vlt_live_*` + opt-in prefix lama `cmm_live_*`), live SSE, Audit Terminal, dan Generator Snippet Klien 1-Klik.
+- **Keamanan Berlapis:**
+  - **SecretGuard** memblokir API key, private key, bearer token, dan token internal pada konten maupun metadata (`tags`, `topic_key`, `links`) sebelum proses embed/simpan.
+  - **`memory_forget` 4-Lapis:** Master switch `allow_remote_delete` (default `OFF`), validasi ID, cek eksistensi, dan konfirmasi 2-tahap (`confirm = true`).
+  - Dynamic SHA-256 CSP, cookie `SameSite=Strict`, proteksi CSRF `IsSameOriginRequest`, anti-spoofing IP `DirectPeerLoopbackMiddleware`, hashing token SHA-256, dan zero kebocoran `ex.Message`.
+
+---
+
+## Mulai Cepat (Quick Start)
+
+> Untuk panduan lengkap langkah demi langkah (Binary Windows/macOS/Linux, Docker, Build dari Source, VPS Ubuntu `systemd`, dan koneksi ke Claude Desktop / Cursor / Antigravity / Gemini Web / Obsidian), baca **[Panduan Instalasi Lengkap](docs/INSTALLATION.id.md)**.
+
+### 1. Jalan Lokal Tanpa Dependensi (CLI + Dashboard)
+
+```bash
+# 1. Buat file konfigurasi awal vaultra.json (default: sqlite + none/FTS5)
+vaultra-mcp init --provider sqlite --embedding none
+
+# 2. Buat hash passphrase untuk login Operator Dashboard
+vaultra-mcp hash-passphrase "<PASSPHRASE_KUAT_KAMU>"
+
+# 3. Cek kesehatan konfigurasi & storage
+vaultra-mcp doctor
+
+# 4. Jalankan server HTTP + Dashboard (http://127.0.0.1:8100/dashboard)
+vaultra-mcp
+```
+
+Mau aktifkan pencarian semantik offline dengan ONNX lokal?
+
+```bash
+vaultra-mcp init --provider sqlite --embedding onnx --force
+vaultra-mcp download-model --preset bge-small-en-v1.5
+```
+
+### 2. Mode Lokal `--stdio` (Claude Desktop / Cursor / Antigravity)
+
+```json
+{
+  "mcpServers": {
+    "vaultra": {
+      "command": "vaultra-mcp",
+      "args": ["--stdio", "--config", "/path/to/vaultra.json"]
+    }
+  }
+}
+```
+
+### 3. Docker Compose (Profil `sqlite` · `qdrant` · `ollama`)
+
+```bash
+cp deploy/env.example deploy/.env
+# Isi Vaultra__Auth__OwnerPassphraseHash di deploy/.env
+
+# Profil default SQLite (tanpa DB eksternal):
+docker compose -f deploy/docker-compose.yml up -d
+
+# Dengan Qdrant:
+docker compose -f deploy/docker-compose.yml --profile qdrant up -d
+
+# Dengan Ollama lokal:
+docker compose -f deploy/docker-compose.yml --profile ollama up -d
+```
+
+> **Catatan Soal Tag Docker `:latest` vs Pin Versi:**
+> - Di `deploy/docker-compose.yml`, profil opsional `ollama` memakai `ollama/ollama:latest` supaya developer lokal otomatis mendapat dukungan model embedding terbaru, dan snippet starter di Dashboard menampilkan `ghcr.io/kevinap29/vaultra-mcp:latest` agar mudah dicoba.
+> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra-mcp:1.0.0`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
+
+---
+
+## MCP Tools & Referensi CLI
+
+| Tool MCP | Fungsi |
+| :--- | :--- |
+| **`memory_search`** | Pencarian Hybrid RRF, semantik, atau FTS5 dengan filter `category`, `repo_name`, `include_global`, `namespace`, `search_mode`, `limit`, `min_score`. |
+| **`memory_store`** | Simpan / deduplikasi memori deterministik (RFC 4122 UUIDv5) dengan **SecretGuard** & trigger mirror otomatis. |
+| **`memory_forget`** | Penghapusan terjaga 4-lapis (`allow_remote_delete = true` + preview `confirm = false` → hapus `confirm = true`). |
+| **`memory_status`** | Read-only discovery: melaporkan storage, embedding, mode pencarian, namespace, kategori, mirror, dan kapabilitas aktif. |
+
+```text
+vaultra-mcp [--config <path>]                  Jalankan HTTP + Operator Dashboard + /mcp
+vaultra-mcp --stdio [--config <path>]          Jalankan server MCP lokal via stdio (log ke stderr)
+vaultra-mcp init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
+vaultra-mcp hash-passphrase <passphrase>       Generate PBKDF2-SHA256 OwnerPassphraseHash
+vaultra-mcp doctor [--config <path>]           Diagnostik control plane, storage, embedding, mirror & RAM
+vaultra-mcp download-model [options]           Unduh & verifikasi SHA-256 model ONNX (--preset, --dir, --force)
+vaultra-mcp mirror-sync [--namespace <ns>]     Sinkronisasi penuh satu arah ke Obsidian/Markdown mirror
+```
+
+---
+
+## Dokumentasi
+- [Changelog](CHANGELOG.md)
+- [Panduan Instalasi Lengkap (ID)](docs/INSTALLATION.id.md) · [Installation Guide (EN)](docs/INSTALLATION.md)
+- [README English](README.md)
+- [Konfigurasi Provider & Plugin (EN)](docs/PROVIDERS.md)
+- [Panduan Migrasi dari Central Memory MCP (EN)](docs/MIGRATION-FROM-CENTRAL-MEMORY.md)
+- [Panduan Kontribusi (EN)](CONTRIBUTING.md)
+- [Lisensi MIT](LICENSE)

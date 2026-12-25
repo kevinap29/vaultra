@@ -1,0 +1,38 @@
+# .NET build outputs
+bin/
+obj/
+*.user
+*.suo
+*.cache
+TestResults/
+
+# Node / Frontend
+node_modules/
+frontend/.svelte-kit/
+frontend/build/
+src/VaultraMcp.Server/wwwroot/
+
+# Runtime data & models (ANCHORED to repo root — safe on case-insensitive Windows Git)
+/data/
+/models/
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets & local env
+.env
+.env.local
+*.local.json
+vaultra.json
+
+# AI planning, UI prototypes & Graphify raw cache (keep GRAPH_REPORT.md readable if generated)
+.gemini/plans/
+_prototypes/
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vs/
+.idea/

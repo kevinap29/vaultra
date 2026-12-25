@@ -1,0 +1,395 @@
+using System.Diagnostics;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using VaultraMcp.Core.Common;
+using VaultraMcp.Core.Common.Security;
+using VaultraMcp.Server;
+using Xunit;
+
+namespace VaultraMcp.Tests;
+
+public sealed class StdioAndCliTests
+{
+    [Fact]
+    public async Task CliCommands_InitHashPassphraseDoctorAndDownloadVerification_WorkCleanly()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"vaultra-cli-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var configPath = Path.Combine(tempDir, "vaultra.json");
+
+            // 1. init creates valid JSON config and refuses overwrite without --force
+            var initOut = new StringWriter();
+            var initErr = new StringWriter();
+            var initCode = await CliCommands.ExecuteAsync(
+                ["init", "--provider", "sqlite", "--embedding", "none", "--output", configPath],
+                initOut,
+                initErr);
+            Assert.Equal(0, initCode);
+            Assert.True(File.Exists(configPath));
+            Assert.Contains("Created Vaultra MCP config", initOut.ToString());
+
+            var dupCode = await CliCommands.ExecuteAsync(
+                ["init", "--provider", "sqlite", "--embedding", "none", "--output", configPath],
+                new StringWriter(),
+                initErr);
+            Assert.Equal(1, dupCode);
+
+            // Rewrite paths inside tempDir so doctor runs completely isolated
+            var jsonNode = JsonDocument.Parse(await File.ReadAllTextAsync(configPath));
+            Assert.Equal("sqlite", jsonNode.RootElement.GetProperty("Vaultra").GetProperty("Storage").GetProperty("Provider").GetString());
+
+            var isolatedConfig = Path.Combine(tempDir, "vaultra-isolated.json");
+            await File.WriteAllTextAsync(isolatedConfig, JsonSerializer.Serialize(new
+            {
+                Vaultra = new
+                {
+                    ControlPlaneSqlitePath = Path.Combine(tempDir, "control.db"),
+                    Storage = new
+                    {
+                        Provider = "sqlite",
+                        DefaultNamespace = "default",
+                        Sqlite = new { DbPath = Path.Combine(tempDir, "store.db") }
+                    },
+                    Embedding = new { Provider = "none" }
+                }
+            }));
+
+            // 2. hash-passphrase outputs valid PBKDF2-SHA256 hash
+            var hashOut = new StringWriter();
+            var hashCode = await CliCommands.ExecuteAsync(["hash-passphrase", "cli-secret-pass!"], hashOut, new StringWriter());
+            Assert.Equal(0, hashCode);
+            var hash = hashOut.ToString().Trim();
+            Assert.StartsWith("pbkdf2-sha256$", hash);
+            Assert.True(CryptoTokenHelper.VerifyPassphrasePbkdf2("cli-secret-pass!", hash));
+
+            // 3. doctor validates isolated SQLite control plane + storage + embedding
+            var doctorOut = new StringWriter();
+            var doctorErr = new StringWriter();
+            var doctorCode = await CliCommands.ExecuteAsync(["doctor", "--config", isolatedConfig], doctorOut, doctorErr);
+            Assert.Equal(0, doctorCode);
+            var doctorText = doctorOut.ToString();
+            Assert.Contains("[PASS] Control Plane SQLite", doctorText);
+            Assert.Contains("[PASS] Storage (sqlite)", doctorText);
+            Assert.Contains("[PASS] Embedding (none/none", doctorText);
+
+            // 4. DownloadAndVerifyFileAsync enforces HTTPS + SHA-256 fail-closed + skip on verified
+            var payloadBytes = Encoding.UTF8.GetBytes("verified-onnx-test-payload-0123456789");
+            var expectedSha = Convert.ToHexString(SHA256.HashData(payloadBytes)).ToLowerInvariant();
+            var wrongSha = new string('a', 64);
+
+            using var mockHttp = new HttpClient(new DelegateHttpMessageHandler((_, _) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(payloadBytes)
+                })));
+
+            var dlFile = Path.Combine(tempDir, "model_test.bin");
+            var errBuf = new StringWriter();
+
+            // Non-HTTPS refused
+            Assert.False(await CliCommands.DownloadAndVerifyFileAsync(
+                mockHttp, "http://insecure.example/model.onnx", dlFile, 10, expectedSha, force: false, new StringWriter(), errBuf, CancellationToken.None));
+            Assert.Contains("Refusing non-HTTPS URL", errBuf.ToString());
+
+            // SHA-256 mismatch fails closed and leaves no .tmp or destination file
+            Assert.False(await CliCommands.DownloadAndVerifyFileAsync(
+                mockHttp, "https://huggingface.co/model.onnx", dlFile, 10, wrongSha, force: false, new StringWriter(), new StringWriter(), CancellationToken.None));
+            Assert.False(File.Exists(dlFile));
+            Assert.False(File.Exists(dlFile + ".tmp"));
+
+            // Matching SHA-256 succeeds and skips on second run
+            var okOut = new StringWriter();
+            Assert.True(await CliCommands.DownloadAndVerifyFileAsync(
+                mockHttp, "https://huggingface.co/model.onnx", dlFile, 10, expectedSha, force: false, okOut, new StringWriter(), CancellationToken.None));
+            Assert.True(File.Exists(dlFile));
+            Assert.Contains("[ok]", okOut.ToString());
+
+            var skipOut = new StringWriter();
+            Assert.True(await CliCommands.DownloadAndVerifyFileAsync(
+                mockHttp, "https://huggingface.co/model.onnx", dlFile, 10, expectedSha, force: false, skipOut, new StringWriter(), CancellationToken.None));
+            Assert.Contains("[skip]", skipOut.ToString());
+
+            // 5. mirror-sync CLI subcommand reconciles primary store into target mirror directory
+            var mirrorTargetDir = Path.Combine(tempDir, "cli-mirror");
+            var mirrorConfig = Path.Combine(tempDir, "vaultra-mirror.json");
+            await File.WriteAllTextAsync(mirrorConfig, JsonSerializer.Serialize(new
+            {
+                Vaultra = new
+                {
+                    ControlPlaneSqlitePath = Path.Combine(tempDir, "control.db"),
+                    Storage = new
+                    {
+                        Provider = "sqlite",
+                        DefaultNamespace = "default",
+                        Sqlite = new { DbPath = Path.Combine(tempDir, "store.db") }
+                    },
+                    Mirror = new
+                    {
+                        Obsidian = new
+                        {
+                            Enabled = true,
+                            TargetPath = mirrorTargetDir,
+                            Preset = "obsidian",
+                            IncludeWikilinks = true,
+                            DeleteRemovedFiles = true
+                        }
+                    },
+                    Embedding = new { Provider = "none" }
+                }
+            }));
+
+            var mirrorOut = new StringWriter();
+            var mirrorErr = new StringWriter();
+            var mirrorCode = await CliCommands.ExecuteAsync(["mirror-sync", "--namespace", "default", "--config", mirrorConfig], mirrorOut, mirrorErr);
+            Assert.Equal(0, mirrorCode);
+            Assert.Contains("Mirror sync completed", mirrorOut.ToString());
+
+            // 6. --version / -v / version print vaultra-mcp v<Current> and exit 0
+            Assert.Equal("1.2.3-rc.1", VaultraVersion.NormalizeInformationalVersion("1.2.3-rc.1+abcdef0"));
+            foreach (var flag in new[] { "--version", "-v", "version" })
+            {
+                Assert.True(CliCommands.IsCliSubcommand([flag]));
+                var verOut = new StringWriter();
+                var verCode = await CliCommands.ExecuteAsync([flag], verOut, new StringWriter());
+                Assert.Equal(0, verCode);
+                Assert.Equal($"vaultra-mcp v{VaultraVersion.Current}", verOut.ToString().Trim());
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task StdioTransport_EndToEndChildProcess_EmitsPureJsonRpcOnStdoutWithZeroLogPollution()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"vaultra-stdio-e2e-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var configPath = Path.Combine(tempDir, "vaultra-stdio.json");
+            await File.WriteAllTextAsync(configPath, JsonSerializer.Serialize(new
+            {
+                Vaultra = new
+                {
+                    Mode = "stdio",
+                    AllowStdioDelete = true,
+                    ControlPlaneSqlitePath = Path.Combine(tempDir, "control.db"),
+                    Storage = new
+                    {
+                        Provider = "sqlite",
+                        DefaultNamespace = "default",
+                        Sqlite = new { DbPath = Path.Combine(tempDir, "store.db") }
+                    },
+                    Embedding = new { Provider = "none" }
+                }
+            }));
+
+            var serverDll = typeof(Program).Assembly.Location;
+            Assert.True(File.Exists(serverDll), $"Server assembly not found at '{serverDll}'.");
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "dotnet",
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            psi.ArgumentList.Add(serverDll);
+            psi.ArgumentList.Add("--stdio");
+            psi.ArgumentList.Add("--config");
+            psi.ArgumentList.Add(configPath);
+
+            using var proc = Process.Start(psi);
+            Assert.NotNull(proc);
+
+            var stderrTask = proc.StandardError.ReadToEndAsync();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+
+            try
+            {
+                async Task<JsonDocument> RpcAsync(object payload)
+                {
+                    var line = JsonSerializer.Serialize(payload);
+                    await proc.StandardInput.WriteLineAsync(line.AsMemory(), cts.Token);
+                    await proc.StandardInput.FlushAsync(cts.Token);
+
+                    while (true)
+                    {
+                        var responseLine = await proc.StandardOutput.ReadLineAsync(cts.Token);
+                        Assert.NotNull(responseLine);
+                        if (string.IsNullOrWhiteSpace(responseLine))
+                        {
+                            continue;
+                        }
+
+                        // CRITICAL AC-06: EVERY non-empty line on stdout MUST be valid JSON-RPC 2.0 (zero log pollution!)
+                        var doc = JsonDocument.Parse(responseLine);
+                        Assert.Equal("2.0", doc.RootElement.GetProperty("jsonrpc").GetString());
+                        return doc;
+                    }
+                }
+
+                // 1. initialize
+                using (var initResp = await RpcAsync(new
+                {
+                    jsonrpc = "2.0",
+                    id = 1,
+                    method = "initialize",
+                    @params = new
+                    {
+                        protocolVersion = "2024-11-05",
+                        capabilities = new { },
+                        clientInfo = new { name = "vaultra-stdio-test", version = "1.0.0" }
+                    }
+                }))
+                {
+                    Assert.Equal("vaultra-mcp", initResp.RootElement.GetProperty("result").GetProperty("serverInfo").GetProperty("name").GetString());
+                }
+
+                // 2. notifications/initialized
+                await proc.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""".AsMemory(), cts.Token);
+                await proc.StandardInput.FlushAsync(cts.Token);
+
+                // 3. tools/list
+                using (var toolsResp = await RpcAsync(new { jsonrpc = "2.0", id = 2, method = "tools/list", @params = new { } }))
+                {
+                    var names = toolsResp.RootElement.GetProperty("result").GetProperty("tools")
+                        .EnumerateArray()
+                        .Select(t => t.GetProperty("name").GetString())
+                        .ToHashSet(StringComparer.Ordinal);
+                    Assert.Contains("memory_search", names);
+                    Assert.Contains("memory_store", names);
+                    Assert.Contains("memory_forget", names);
+                    Assert.Contains("memory_status", names);
+                }
+
+                // 4. memory_status
+                using (var statusResp = await RpcAsync(new
+                {
+                    jsonrpc = "2.0",
+                    id = 3,
+                    method = "tools/call",
+                    @params = new { name = "memory_status", arguments = new { } }
+                }))
+                {
+                    var text = statusResp.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+                    using var inner = JsonDocument.Parse(text);
+                    Assert.Equal(VaultraVersion.Current, inner.RootElement.GetProperty("version").GetString());
+                    Assert.Equal("sqlite", inner.RootElement.GetProperty("provider").GetString());
+                    Assert.Equal("none", inner.RootElement.GetProperty("embedding_provider").GetString());
+                }
+
+                // 5. memory_store
+                string pointId;
+                using (var storeResp = await RpcAsync(new
+                {
+                    jsonrpc = "2.0",
+                    id = 4,
+                    method = "tools/call",
+                    @params = new
+                    {
+                        name = "memory_store",
+                        arguments = new
+                        {
+                            content = "Stdio transport runs cleanly with zero stdout log pollution.",
+                            category = "pattern",
+                            repo_name = "vaultra-mcp",
+                            topic_key = "stdio-clean-stdout"
+                        }
+                    }
+                }))
+                {
+                    var text = storeResp.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+                    using var inner = JsonDocument.Parse(text);
+                    Assert.Equal("stored", inner.RootElement.GetProperty("status").GetString());
+                    pointId = inner.RootElement.GetProperty("point_id").GetString()!;
+                }
+
+                // 6. memory_search
+                using (var searchResp = await RpcAsync(new
+                {
+                    jsonrpc = "2.0",
+                    id = 5,
+                    method = "tools/call",
+                    @params = new
+                    {
+                        name = "memory_search",
+                        arguments = new { query = "zero stdout log pollution" }
+                    }
+                }))
+                {
+                    var text = searchResp.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+                    using var inner = JsonDocument.Parse(text);
+                    Assert.Equal(1, inner.RootElement.GetProperty("hits").GetArrayLength());
+                    Assert.Equal(pointId, inner.RootElement.GetProperty("hits")[0].GetProperty("point_id").GetString());
+                }
+
+                // 7. memory_forget (allowed in stdio via AllowStdioDelete=true, two-step confirm=false then confirm=true)
+                using (var previewResp = await RpcAsync(new
+                {
+                    jsonrpc = "2.0",
+                    id = 6,
+                    method = "tools/call",
+                    @params = new { name = "memory_forget", arguments = new { point_id = pointId, confirm = false } }
+                }))
+                {
+                    var text = previewResp.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+                    Assert.Contains("confirmation_required", text);
+                }
+
+                using (var delResp = await RpcAsync(new
+                {
+                    jsonrpc = "2.0",
+                    id = 7,
+                    method = "tools/call",
+                    @params = new { name = "memory_forget", arguments = new { point_id = pointId, confirm = true } }
+                }))
+                {
+                    var text = delResp.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+                    Assert.Contains("deleted", text);
+                }
+
+                // Close stdin to trigger graceful stdio host shutdown
+                proc.StandardInput.Close();
+                await proc.WaitForExitAsync(cts.Token);
+                _ = await stderrTask;
+            }
+            finally
+            {
+                if (!proc.HasExited)
+                {
+                    try
+                    {
+                        proc.Kill(entireProcessTree: true);
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+}

@@ -1,0 +1,118 @@
+{
+  "AllowedHosts": "127.0.0.1;localhost",
+  "Vaultra": {
+    "Mode": "http",
+    "PublicBaseUrl": "http://127.0.0.1:8100",
+    "ListenHost": "127.0.0.1",
+    "ListenPort": 8100,
+    "TrustProxyHeaders": false,
+    "TrustCloudflareHeaders": false,
+    "AllowStdioDelete": false,
+    "ControlPlaneSqlitePath": "data/vaultra-control.db",
+    "Storage": {
+      "Provider": "sqlite",
+      "DefaultNamespace": "default",
+      "AllowedCategories": [
+        "blueprint",
+        "decision",
+        "pattern",
+        "note",
+        "reference"
+      ],
+      "StrictCategories": false,
+      "Sqlite": {
+        "DbPath": "data/vaultra-store.db",
+        "HybridVectorWeight": 0.65,
+        "HybridLexicalWeight": 0.35
+      },
+      "Qdrant": {
+        "Url": "http://127.0.0.1:6333",
+        "ApiKey": "",
+        "PrimaryCollection": "vaultra_memory",
+        "Profile": "standard",
+        "VectorDimensions": 384,
+        "VectorDistance": "Cosine",
+        "TimeoutSeconds": 30
+      },
+      "Obsidian": {
+        "VaultPath": "",
+        "MemorySubfolder": "Vaultra",
+        "SidecarIndexPath": "data/obsidian-sidecar.db",
+        "WatchFileChanges": true,
+        "Preset": "obsidian",
+        "IncludeWikilinks": true
+      }
+    },
+    "Mirror": {
+      "Obsidian": {
+        "Enabled": false,
+        "TargetPath": "",
+        "Preset": "obsidian",
+        "IncludeWikilinks": true,
+        "DeleteRemovedFiles": true
+      }
+    },
+    "Embedding": {
+      "Provider": "onnx",
+      "Preset": "bge-small-en-v1.5",
+      "Onnx": {
+        "ModelName": "BAAI/bge-small-en-v1.5",
+        "ModelDir": "models/bge-small-en-v1.5-onnx-q",
+        "ModelFileName": "model_optimized.onnx",
+        "VocabFileName": "vocab.txt",
+        "Dimensions": 384,
+        "MaxSequenceLength": 512,
+        "IntraOpNumThreads": 1,
+        "InterOpNumThreads": 1,
+        "QueryPrefix": "",
+        "DocumentPrefix": ""
+      },
+      "Ollama": {
+        "BaseUrl": "http://127.0.0.1:11434",
+        "Model": "nomic-embed-text",
+        "Dimensions": 768,
+        "TimeoutSeconds": 30,
+        "QueryPrefix": "",
+        "DocumentPrefix": ""
+      },
+      "OpenAi": {
+        "BaseUrl": "https://api.openai.com/v1",
+        "ApiKey": "",
+        "Model": "text-embedding-3-small",
+        "Dimensions": 1536,
+        "SendDimensionsParameter": false,
+        "TimeoutSeconds": 30,
+        "QueryPrefix": "",
+        "DocumentPrefix": ""
+      },
+      "Gemini": {
+        "BaseUrl": "https://generativelanguage.googleapis.com",
+        "ApiKey": "",
+        "Model": "gemini-embedding-001",
+        "Dimensions": 768,
+        "OutputDimensionality": null,
+        "TimeoutSeconds": 30
+      }
+    },
+    "Auth": {
+      "TokenPrefix": "vlt_live_",
+      "AcceptedPatPrefixes": [
+        "vlt_live_"
+      ],
+      "OwnerPassphraseHash": "<REPLACE_WITH_PBKDF2_SHA256_HASH>",
+      "AdminSessionHours": 12,
+      "AuthorizationCodeTtlSeconds": 60,
+      "ConsentRequestTtlSeconds": 300,
+      "AccessTokenHours": 24,
+      "RefreshTokenDays": 30,
+      "SecretRotationGraceMinutes": 10,
+      "DefaultClientName": "Vaultra OAuth 2.1 Connector",
+      "AllowedRedirectUriPatterns": [
+        "https://*.google.com/*",
+        "https://*.googleusercontent.com/*",
+        "http://127.0.0.1:*/*",
+        "http://localhost:*/*"
+      ]
+    }
+  }
+}

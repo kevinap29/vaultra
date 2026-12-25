@@ -1,0 +1,182 @@
+<p align="center">
+  <img src="frontend/static/favicon.svg" alt="Vaultra MCP — Constellation V Logo" width="72" height="72" />
+</p>
+
+<h1 align="center">Vaultra MCP</h1>
+
+<p align="center">
+  <strong>Pluggable, Local-First Memory Vault for AI Agents.</strong><br/>
+  Zero-dependency SQLite Hybrid Search · Qdrant · Obsidian Markdown Vault · Dual <code>--stdio</code> &amp; Streamable HTTP · Built-in OAuth 2.1 + Operator Dashboard
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="README.id.md">Bahasa Indonesia</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6366f1.svg" /></a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-6366f1.svg" />
+  <img alt="MCP 1.4.2" src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-f59e0b.svg" />
+  <img alt="SvelteKit 3 / Svelte 5" src="https://img.shields.io/badge/Dashboard-SvelteKit%203%20%2F%20Svelte%205-818cf8.svg" />
+</p>
+
+---
+
+## Why Vaultra MCP?
+
+Most AI agent memory servers lock you into a single vector database, require heavy cloud infrastructure, or force you to choose between **human-readable notes** and **semantic agent search**.
+
+**Vaultra MCP** lets you pick your storage backend, embedding engine, and transport mode via clean configuration — while shipping production-grade **OAuth 2.1 + PKCE (`S256`)**, **SecretGuard**, **hybrid RRF search**, and a live **Operator Dashboard** in a single RAM-efficient binary (tuned for 2 GB VPS and local laptops alike).
+
+### Highlights
+- **Pluggable Storage (`IMemoryStore`):**
+  - **`sqlite`** *(Default — Zero Dependency)*: Embedded SQLite WAL + FTS5 BM25 + float32 vector cosine + Hybrid RRF + `memory_links`. Runs out of the box with zero external containers.
+  - **`qdrant`**: Production Qdrant REST backend supporting both `standard` mode and **`legacy-qdrant-flat`** compatibility (`agent_hub_memory` unnamed 384d Cosine + RFC 4122 UUIDv5 + automatic `browse_only` for secondary collections).
+  - **`obsidian`** *(Mode A — Primary Store)*: Markdown `.md` files with YAML frontmatter & `[[wikilinks]]` as the single source of truth, backed by an incremental SHA-256 SQLite sidecar index (FTS5 + vector cache) and file watcher.
+- **Optional One-Way Mirror (`IMemoryMirror`):**
+  - **`obsidian`** *(Mode B — One-Way Projection)*: Keep **Qdrant** or **SQLite** as primary store while automatically projecting every memory into clean `.md` notes + `[[wikilinks]]` for Obsidian Graph View / Git / Syncthing — zero two-way sync conflict nightmares.
+- **Pluggable Embeddings (`IEmbeddingProvider` with `Document` / `Query` purpose):**
+  - **`none`** *(Default instant start)*: Pure lexical FTS5/BM25 — zero models, zero API keys.
+  - **`onnx`**: Offline local INT8 (`BAAI/bge-small-en-v1.5`, CLS pooling + L2 norm, serialized `SemaphoreSlim(1,1)`, `EnableCpuMemArena=false`, Linux `malloc_trim(0)`).
+  - **`ollama`**: Local Ollama `/api/embed` (e.g. `nomic-embed-text`).
+  - **`openai`**: Any OpenAI-compatible `/embeddings` endpoint (OpenAI, OpenRouter, LM Studio, vLLM, LiteLLM, Jina, Together).
+  - **`gemini`**: Google Gemini API (`embedContent` with `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` and `x-goog-api-key` header).
+- **Dual MCP Transport:**
+  - **Local `--stdio`:** Drop directly into Claude Desktop, Cursor, Windsurf, or Antigravity with zero OAuth setup (all logs strictly routed to `stderr`).
+  - **Remote Streamable HTTP (`/mcp`) + Operator Dashboard:** Built-in OAuth 2.1 + PKCE (`S256`), Dual RFC 9728 + RFC 8414 discovery, Static Bearer PATs (`vlt_live_*` + opt-in legacy prefixes like `cmm_live_*`), real-time SSE, Audit Terminal, and One-Click Client Config Generator.
+- **Security by Default:**
+  - **SecretGuard** blocks API keys, private keys, bearer headers, and internal tokens *before* embedding or storage.
+  - **4-Layer Guarded `memory_forget`:** Master `allow_remote_delete` switch (default `OFF`), ID validation, existence check, and mandatory two-step `confirm = true` preview.
+  - Dynamic SHA-256 CSP, `SameSite=Strict` cookies, `IsSameOriginRequest` CSRF guard, `DirectPeerLoopbackMiddleware` IP anti-spoofing, SHA-256 token hashing only, and zero raw exception message leaks.
+
+---
+
+## Quick Start
+
+### 1. Local Zero-Dep Start (CLI + Dashboard)
+
+```bash
+# Generate starter vaultra.json (default: sqlite + none/FTS5)
+vaultra-mcp init --provider sqlite --embedding none
+
+# Generate an owner passphrase hash for the Operator Dashboard
+vaultra-mcp hash-passphrase "<YOUR_STRONG_PASSPHRASE>"
+
+# Run health & config diagnostics
+vaultra-mcp doctor
+
+# Start HTTP server + Operator Dashboard (http://127.0.0.1:8100/dashboard)
+vaultra-mcp
+```
+
+Want local offline semantic search too? Download the SHA-256 verified ONNX model in one command:
+
+```bash
+vaultra-mcp init --provider sqlite --embedding onnx --force
+vaultra-mcp download-model --preset bge-small-en-v1.5
+```
+
+### 2. Local `--stdio` Mode (Claude Desktop / Cursor / Antigravity)
+
+```json
+{
+  "mcpServers": {
+    "vaultra": {
+      "command": "vaultra-mcp",
+      "args": ["--stdio", "--config", "/path/to/vaultra.json"]
+    }
+  }
+}
+```
+
+> All server diagnostics are written strictly to `stderr` in `--stdio` mode so `stdout` stays clean JSON-RPC.
+
+### 3. Docker Compose (Profiles: `sqlite` default · `qdrant` · `ollama`)
+
+```bash
+cp deploy/env.example deploy/.env
+# Edit deploy/.env with Vaultra__Auth__OwnerPassphraseHash
+
+# Default zero-dep SQLite profile:
+docker compose -f deploy/docker-compose.yml up -d
+
+# With Qdrant vector DB:
+docker compose -f deploy/docker-compose.yml --profile qdrant up -d
+
+# With Ollama local embeddings:
+docker compose -f deploy/docker-compose.yml --profile ollama up -d
+```
+
+> **Note on Docker Image Tags (`:latest` vs Pinned Versions):**
+> - In `deploy/docker-compose.yml`, the optional `ollama` profile uses `ollama/ollama:latest` so local developers immediately get support for newly released embedding models, and the Dashboard starter snippet displays `ghcr.io/kevinap29/vaultra-mcp:latest` for zero-friction onboarding.
+> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra-mcp:1.0.0`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
+
+> Need full step-by-step instructions for **Prebuilt Binaries (Windows/macOS/Linux)**, **Docker**, **Build from Source**, **Ubuntu VPS (`systemd`)**, and **connecting Claude Desktop / Cursor / Antigravity / Gemini Web / Obsidian**? Read the complete [Installation Guide](docs/INSTALLATION.md) ([Panduan Instalasi Bahasa Indonesia](docs/INSTALLATION.id.md)).
+
+---
+
+## MCP Tools
+
+| Tool | Purpose | Key Guardrails |
+| :--- | :--- | :--- |
+| **`memory_search`** | Hybrid RRF, semantic vector, or lexical FTS5 recall with `category`, `repo_name`, `include_global`, `namespace`, `search_mode`, `limit`, `min_score`. | Graceful FTS5 fallback on SQLite/Obsidian when embeddings are disabled or unavailable. |
+| **`memory_store`** | Store or deterministically deduplicate-upsert via RFC 4122 UUIDv5 (`content`, `category`, `repo_name`, `subdir`, `tags`, `topic_key`, `links`, `namespace`). | **SecretGuard** runs before embedding/write; triggers optional one-way Obsidian mirror. |
+| **`memory_forget`** | Guarded single-record deletion (`point_id`, `confirm`, `namespace`). | Requires `allow_remote_delete = true` (default `OFF`) + two-step `confirm = true` preview. |
+| **`memory_status`** | Read-only discovery returning active storage/embedding provider, search modes, namespaces, allowed categories, mirror state, and capabilities. | Safe for agents to inspect server capabilities before storing/querying. |
+
+---
+
+## CLI Reference
+
+```text
+vaultra-mcp [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server
+vaultra-mcp --stdio [--config <path>]          Start local stdio MCP server (logs strictly to stderr)
+vaultra-mcp init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
+vaultra-mcp hash-passphrase <passphrase>       Generate PBKDF2-SHA256 OwnerPassphraseHash
+vaultra-mcp doctor [--config <path>]           Diagnose control plane, storage, embedding, mirror & memory limit
+vaultra-mcp download-model [options]           Download & SHA-256 verify ONNX model (--preset, --dir, --force)
+vaultra-mcp mirror-sync [--namespace <ns>]     Run full one-way Obsidian/Markdown mirror sync
+```
+
+---
+
+## Architecture & Build From Source
+
+### Solution Structure
+- `src/VaultraMcp.Abstractions` — Public plugin interfaces (`IMemoryStore`, `IMemoryMirror`, `IEmbeddingProvider`)
+- `src/VaultraMcp.Core` — Vertical Slice handlers, `IMediator`, `SecretGuard`, `UuidV5Helper`, `MarkdownMemoryCodec`, `HybridRrfRanker`, OAuth 2.1, Audit, SSE, MCP tools
+- `src/VaultraMcp.Providers.{Sqlite,Qdrant,Obsidian}` — Modular storage & mirror implementations
+- `src/VaultraMcp.Embeddings.{Onnx,Http}` — Local ONNX INT8 & HTTP/Lexical embedding providers
+- `src/VaultraMcp.Server` — Unified HTTP + Dashboard + `--stdio` + CLI host (`vaultra-mcp`)
+- `frontend/` — SvelteKit 3 / Svelte 5 / Tailwind CSS v4 static Operator Console (`wwwroot/`)
+- `db/migrations/` — Strict DB-First SQLite WAL schemas (`001_init_control_plane.sql`, `002_init_sqlite_store.sql`, `003_init_obsidian_sidecar.sql`)
+
+### Prerequisites & Commands
+- `.NET 10 SDK` (`10.0.404`+, see `global.json`)
+- `Node.js 22+`
+
+```powershell
+# 1. Build static Operator Dashboard -> src/VaultraMcp.Server/wwwroot/
+npm --prefix frontend ci
+npm --prefix frontend run check
+npm --prefix frontend run build
+
+# 2. Build & run full test suite (Release)
+dotnet build VaultraMcp.slnx -c Release
+dotnet test VaultraMcp.slnx -c Release --no-build
+```
+
+---
+
+## Documentation
+- [Changelog](CHANGELOG.md)
+- [Step-by-Step Installation Guide (EN)](docs/INSTALLATION.md) · [Panduan Instalasi (ID)](docs/INSTALLATION.id.md)
+- [README Bahasa Indonesia](README.id.md)
+- [Provider & Plugin Configuration Guide](docs/PROVIDERS.md)
+- [Migrating from Central Memory MCP (`agent_hub_memory`)](docs/MIGRATION-FROM-CENTRAL-MEMORY.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Repository Guidelines (`AGENTS.md`)](AGENTS.md)
+
+## License
+
+Released under the [MIT License](LICENSE).

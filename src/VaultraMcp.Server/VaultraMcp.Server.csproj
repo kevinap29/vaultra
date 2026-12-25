@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>vaultra-mcp</AssemblyName>
+    <RootNamespace>VaultraMcp.Server</RootNamespace>
+    <Product>Vaultra MCP</Product>
+    <Company>Vaultra MCP Contributors</Company>
+    <Description>Pluggable, local-first &amp; self-hostable MCP Memory Server and Operator Dashboard.</Description>
+    <Copyright>MIT License</Copyright>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VaultraMcp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultraMcp.Abstractions\VaultraMcp.Abstractions.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Core\VaultraMcp.Core.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Providers.Sqlite\VaultraMcp.Providers.Sqlite.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Providers.Qdrant\VaultraMcp.Providers.Qdrant.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Providers.Obsidian\VaultraMcp.Providers.Obsidian.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Embeddings.Onnx\VaultraMcp.Embeddings.Onnx.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Embeddings.Http\VaultraMcp.Embeddings.Http.csproj" />
+  </ItemGroup>
+</Project>

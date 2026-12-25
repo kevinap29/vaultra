@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>Vaultra MCP</Product>
+    <Company>Vaultra MCP Contributors</Company>
+    <Description>Default zero-dependency SQLite hybrid FTS5 + vector RRF storage provider for Vaultra MCP.</Description>
+    <Copyright>MIT License</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VaultraMcp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultraMcp.Abstractions\VaultraMcp.Abstractions.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Core\VaultraMcp.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\db\migrations\002_init_sqlite_store.sql"
+                      Link="Sql\002_init_sqlite_store.sql"
+                      LogicalName="VaultraMcp.Providers.Sqlite.Sql.002_init_sqlite_store.sql" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>Vaultra MCP</Product>
+    <Company>Vaultra MCP Contributors</Company>
+    <Description>Obsidian and Markdown vault primary store and one-way mirror provider for Vaultra MCP.</Description>
+    <Copyright>MIT License</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VaultraMcp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultraMcp.Abstractions\VaultraMcp.Abstractions.csproj" />
+    <ProjectReference Include="..\VaultraMcp.Core\VaultraMcp.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\db\migrations\003_init_obsidian_sidecar.sql"
+                      Link="Sql\003_init_obsidian_sidecar.sql"
+                      LogicalName="VaultraMcp.Providers.Obsidian.Sql.003_init_obsidian_sidecar.sql" />
+  </ItemGroup>
+</Project>

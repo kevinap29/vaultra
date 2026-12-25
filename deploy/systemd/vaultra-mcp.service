@@ -1,0 +1,36 @@
+[Unit]
+Description=Vaultra MCP Server & Operator Dashboard (.NET 10)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/vaultra-mcp/current
+EnvironmentFile=%h/vaultra-mcp/shared/.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Environment=DOTNET_EnableDiagnostics=0
+Environment=DOTNET_gcServer=0
+Environment=DOTNET_GCHeapHardLimit=0xC000000
+Environment=MALLOC_ARENA_MAX=2
+Environment=MALLOC_MMAP_THRESHOLD_=131072
+Environment=MALLOC_TRIM_THRESHOLD_=131072
+ExecStart=/usr/bin/dotnet %h/vaultra-mcp/current/vaultra-mcp.dll
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+LimitNOFILE=4096
+
+# Low-RAM VPS cgroup v2 guardrails (prevents silent-freeze throttling)
+MemoryHigh=384M
+MemoryMax=448M
+MemorySwapMax=64M
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vaultra-mcp
+
+[Install]
+WantedBy=default.target
