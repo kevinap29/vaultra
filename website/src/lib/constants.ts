@@ -15,6 +15,8 @@ export const STORAGE_KEYS = {
 
 export const EXTERNAL_LINKS = {
 	github: 'https://github.com/kevinap29/vaultra',
+	githubSponsors: 'https://github.com/sponsors/kevinap29',
+	discussions: 'https://github.com/kevinap29/vaultra/discussions',
 	kofi: 'https://ko-fi.com/kevinap29',
 	trakteer: 'https://trakteer.id/kevinap29',
 	mainapidev: 'https://mainapidev.web.id',

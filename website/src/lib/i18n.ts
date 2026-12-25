@@ -51,10 +51,16 @@ export interface Translations {
 	supKicker: string;
 	supTitle: string;
 	supDesc: string;
+	supGithubSponsors: string;
 	supKofi: string;
 	supTrakteer: string;
+	supCustomTitle: string;
+	supCustomPrefix: string;
+	supDiscussions: string;
+	supOr: string;
 	supModalTitle: string;
 	supModalDesc: string;
+	supModalGithubSponsors: string;
 	supModalKofi: string;
 	supModalTrakteer: string;
 
@@ -160,12 +166,18 @@ export const I18N: Record<Lang, Translations> = {
 		supKicker: 'Open Source · Apache-2.0',
 		supTitle: 'Support Vaultra MCP Development',
 		supDesc:
-			'Vaultra MCP is 100% free, local-first, and open source under the Apache-2.0 license. If it saves your agents time or keeps your memory private, consider buying a coffee!',
+			'Vaultra MCP is 100% free and open source under Apache-2.0. Your sponsorship funds upgrading to a new dev laptop for building & testing open-source MCP projects (Vaultra, Haspra & future tools), binary code signing, and new provider plugins.',
+		supGithubSponsors: 'GitHub Sponsors',
 		supKofi: 'Support on Ko-fi',
 		supTrakteer: 'Trakteer (Indonesia)',
+		supCustomTitle: 'Need a custom IMemoryStore plugin or team deployment support?',
+		supCustomPrefix: 'Reach out via',
+		supDiscussions: 'GitHub Discussions',
+		supOr: 'or',
 		supModalTitle: 'Support Vaultra MCP',
 		supModalDesc:
-			'Vaultra MCP is free and Apache-2.0 open source. Support development via Ko-fi (Global) or Trakteer (Indonesia).',
+			'Vaultra MCP is 100% free and Apache-2.0 open source. Sponsorship directly supports a new dev laptop for building & testing open-source MCP projects (Vaultra, Haspra & future tools), binary code signing, and new provider plugins.',
+		supModalGithubSponsors: 'GitHub Sponsors (Monthly / One-time)',
 		supModalKofi: 'Support on Ko-fi (Global)',
 		supModalTrakteer: 'Trakteer (Indonesia)',
 
@@ -272,12 +284,18 @@ export const I18N: Record<Lang, Translations> = {
 		supKicker: 'Open Source · Apache-2.0',
 		supTitle: 'Dukung Pengembangan Vaultra MCP',
 		supDesc:
-			'Vaultra MCP 100% gratis, local-first, dan open source berlisensi Apache-2.0. Jika membantu alur kerja agen Anda, dukung pengembangannya lewat kopi!',
+			'Vaultra MCP 100% gratis dan open source berlisensi Apache-2.0. Dukungan sponsor langsung mendanai upgrade laptop dev baru untuk membangun & menguji proyek MCP open-source (Vaultra, Haspra & tool berikutnya), code signing biner, serta plugin provider baru.',
+		supGithubSponsors: 'GitHub Sponsors',
 		supKofi: 'Dukung via Ko-fi',
 		supTrakteer: 'Trakteer (Indonesia)',
+		supCustomTitle: 'Butuh plugin IMemoryStore kustom atau dukungan deployment tim?',
+		supCustomPrefix: 'Hubungi melalui',
+		supDiscussions: 'GitHub Discussions',
+		supOr: 'atau',
 		supModalTitle: 'Dukung Vaultra MCP',
 		supModalDesc:
-			'Vaultra MCP gratis dan open source Apache-2.0. Dukung pengembangan melalui Ko-fi (Global) atau Trakteer (Indonesia).',
+			'Vaultra MCP 100% gratis dan open source Apache-2.0. Sponsor Anda langsung mendukung laptop dev baru untuk membangun & menguji proyek MCP open-source (Vaultra, Haspra & tool berikutnya), code signing biner, serta plugin provider baru.',
+		supModalGithubSponsors: 'GitHub Sponsors (Bulanan / Sekali)',
 		supModalKofi: 'Dukung via Ko-fi (Global)',
 		supModalTrakteer: 'Trakteer (Indonesia)',
 

@@ -32,6 +32,9 @@ export const BTN_SM_PRIMARY =
 export const BTN_ICON =
 	'inline-flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:bg-obsidian-surface dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-100';
 
+export const BTN_GITHUB_SPONSORS =
+	'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-pink-600 bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:border-pink-500 hover:bg-pink-500 dark:border-pink-500 dark:bg-pink-600 dark:hover:border-pink-400 dark:hover:bg-pink-500';
+
 export const BTN_KOFI =
 	'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/12 px-4 py-2.5 text-sm font-semibold text-amber-800 transition-colors hover:border-amber-500 hover:bg-amber-500/20 dark:text-vaultra-amber';
 
