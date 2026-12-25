@@ -44,7 +44,7 @@ Vaultra__Embedding__Provider=onnx
 Vaultra__Embedding__Onnx__ModelDir=models/bge-small-en-v1.5-onnx-q
 
 # Auth & seamless PAT prefix transition
-Vaultra__Auth__OwnerPassphraseHash=<HASH_FROM_vaultra-mcp_hash-passphrase>
+Vaultra__Auth__OwnerPassphraseHash=<HASH_FROM_vaultra_hash-passphrase>
 Vaultra__Auth__AcceptedPatPrefixes__0=vlt_live_
 Vaultra__Auth__AcceptedPatPrefixes__1=cmm_live_
 
@@ -56,8 +56,8 @@ Vaultra__Auth__AcceptedPatPrefixes__1=cmm_live_
 ### 2. Provision ONNX Model & Verify Before Cutover
 
 ```bash
-vaultra-mcp download-model --preset bge-small-en-v1.5 --dir models/bge-small-en-v1.5-onnx-q
-vaultra-mcp doctor
+vaultra download-model --preset bge-small-en-v1.5 --dir models/bge-small-en-v1.5-onnx-q
+vaultra doctor
 ```
 
 Confirm `doctor` reports `[PASS]` for:
@@ -74,4 +74,4 @@ curl -fsS http://127.0.0.1:8100/healthz
 1. Open `/dashboard` and verify **Providers & Setup** shows `Qdrant` with `Legacy Compat` badge and `ONNX` `Ready`.
 2. Run a `memory_search` against `agent_hub_memory` and confirm identical point IDs and cosine scores.
 3. Re-issue or rotate OAuth 2.1 client secrets for Gemini Web Custom Connector from **Auth & Connectors** (fresh control-plane SQLite DB).
-4. *(Optional)* Run `vaultra-mcp mirror-sync --namespace agent_hub_memory` to export your entire Qdrant memory vault into browsable Obsidian `.md` notes with `[[wikilinks]]`.
+4. *(Optional)* Run `vaultra mirror-sync --namespace agent_hub_memory` to export your entire Qdrant memory vault into browsable Obsidian `.md` notes with `[[wikilinks]]`.

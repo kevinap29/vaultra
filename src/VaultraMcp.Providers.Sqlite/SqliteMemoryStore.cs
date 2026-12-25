@@ -19,6 +19,7 @@ namespace VaultraMcp.Providers.Sqlite;
 public sealed class SqliteMemoryStore : IMemoryStore, IDisposable
 {
     public const string EmbeddedSqlResourceName = "VaultraMcp.Providers.Sqlite.Sql.002_init_sqlite_store.sql";
+    public const string MigrationFileName = "002_init_sqlite_store.sql";
     private const string PragmaSql = "PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;";
     private const string SliceOffsetPrefix = "slice:";
 
@@ -789,9 +790,10 @@ public sealed class SqliteMemoryStore : IMemoryStore, IDisposable
             }
 
             SqlScriptRunner.EnsureSqliteDirectoryExists(_sqliteOptions.DbPath);
-            await SqlScriptRunner.ExecuteEmbeddedScriptAsync(
+            await SqlScriptRunner.ExecuteSchemaScriptAsync(
                 typeof(SqliteMemoryStore).Assembly,
                 EmbeddedSqlResourceName,
+                MigrationFileName,
                 _connectionString,
                 ct).ConfigureAwait(false);
 

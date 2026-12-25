@@ -160,7 +160,7 @@ public sealed class QdrantAndSecurityTests
                             "payload": {
                               "document": "Flat payload memory",
                               "category": "decision",
-                              "repo_name": "vaultra-mcp",
+                              "repo_name": "vaultra",
                               "subdir": ".",
                               "tags": ["  OAuth ", "sqlite", "oauth", "", "SQLITE"],
                               "topic_key": "auth-flow",
@@ -222,7 +222,7 @@ public sealed class QdrantAndSecurityTests
             QueryText: "oauth",
             QueryVector: new float[384],
             Category: "decision",
-            RepoName: "vaultra-mcp",
+            RepoName: "vaultra",
             IncludeGlobal: true,
             Limit: 5,
             MinScore: 0.72f));
@@ -233,7 +233,7 @@ public sealed class QdrantAndSecurityTests
         Assert.Equal(["legacy"], hits[1].Tags);
 
         var queryReq = capturedRequests.Single(r => r.Path.Contains("/points/query"));
-        Assert.Contains("\"any\":[\"vaultra-mcp\",\"global\"]", queryReq.Body);
+        Assert.Contains("\"any\":[\"vaultra\",\"global\"]", queryReq.Body);
 
         // Upsert in legacy-qdrant-flat must NOT include "links" field
         await store.UpsertAsync(
@@ -244,7 +244,7 @@ public sealed class QdrantAndSecurityTests
                 Score: null,
                 Document: "Compat record",
                 Category: "decision",
-                RepoName: "vaultra-mcp",
+                RepoName: "vaultra",
                 Subdir: ".",
                 Tags: ["compat"],
                 TopicKey: "compat-key",

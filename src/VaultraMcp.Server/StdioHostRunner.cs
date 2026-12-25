@@ -50,7 +50,7 @@ public static class StdioHostRunner
         var mcpBuilder = builder.Services
             .AddMcpServer(options =>
             {
-                options.ServerInfo = new() { Name = "vaultra-mcp", Version = VaultraVersion.Current };
+                options.ServerInfo = new() { Name = "vaultra", Version = VaultraVersion.Current };
                 options.ServerInstructions = VaultraMcpTools.ServerInstructions;
             })
             .WithTools<VaultraMcpTools>();

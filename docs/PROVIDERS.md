@@ -102,7 +102,7 @@ Keep **`sqlite`** or **`qdrant`** as your primary backend while projecting every
 
 - Trigger full reconciliation anytime via the Dashboard (**Providers & Setup → Sync Now**) or CLI:
   ```bash
-  vaultra-mcp mirror-sync --namespace default
+  vaultra mirror-sync --namespace default
   ```
 - Non-Vaultra `.md` files (without a Vaultra YAML frontmatter `id:`) are never modified or pruned.
 

@@ -10,7 +10,10 @@ using VaultraMcp.Core.Mcp;
 using VaultraMcp.Server;
 using VaultraMcp.Server.Endpoints;
 
-// 1. Friendly CLI utility subcommands (init, hash-passphrase, doctor, download-model, mirror-sync)
+// 0. Best-effort cleanup of stale Windows .old backup binaries left by previous self-updates (silent, never writes stdout)
+SelfUpdateCommand.CleanupStaleBackupBinary();
+
+// 1. Friendly CLI utility subcommands (init, hash-passphrase, doctor, download-model, mirror-sync, update)
 if (CliCommands.IsCliSubcommand(args))
 {
     Environment.ExitCode = await CliCommands.ExecuteAsync(args);
@@ -57,7 +60,7 @@ builder.Services.AddVaultraCoreServices(builder.Configuration);
 builder.Services
     .AddMcpServer(options =>
     {
-        options.ServerInfo = new() { Name = "vaultra-mcp", Version = VaultraVersion.Current };
+        options.ServerInfo = new() { Name = "vaultra", Version = VaultraVersion.Current };
         options.ServerInstructions = VaultraMcpTools.ServerInstructions;
     })
     .WithHttpTransport(options =>

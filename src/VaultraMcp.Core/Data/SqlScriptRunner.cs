@@ -68,6 +68,118 @@ public static class SqlScriptRunner
         }
     }
 
+    public static string? ResolveMigrationsDirectory(string? baseDirectoryOverride = null)
+    {
+        var baseDir = string.IsNullOrWhiteSpace(baseDirectoryOverride)
+            ? AppContext.BaseDirectory
+            : baseDirectoryOverride;
+        if (string.IsNullOrWhiteSpace(baseDir))
+        {
+            return null;
+        }
+
+        var candidate = Path.GetFullPath(Path.Combine(baseDir, "db", "migrations"));
+        if (!Directory.Exists(candidate))
+        {
+            return null;
+        }
+
+        try
+        {
+            if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0)
+            {
+                return null;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+
+        return candidate;
+    }
+
+    public static string? ResolveMigrationFilePath(string scriptFileName, string? baseDirectoryOverride = null)
+    {
+        if (string.IsNullOrWhiteSpace(scriptFileName) ||
+            !scriptFileName.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) ||
+            scriptFileName.Contains('\0') ||
+            scriptFileName.Contains('/') ||
+            scriptFileName.Contains('\\') ||
+            scriptFileName.Contains("..", StringComparison.Ordinal) ||
+            !string.Equals(Path.GetFileName(scriptFileName), scriptFileName, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var migrationsDir = ResolveMigrationsDirectory(baseDirectoryOverride);
+        if (migrationsDir is null)
+        {
+            return null;
+        }
+
+        var dirWithSep = migrationsDir.EndsWith(Path.DirectorySeparatorChar)
+            ? migrationsDir
+            : migrationsDir + Path.DirectorySeparatorChar;
+        var candidate = Path.GetFullPath(Path.Combine(migrationsDir, scriptFileName));
+        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!candidate.StartsWith(dirWithSep, cmp) || !File.Exists(candidate))
+        {
+            return null;
+        }
+
+        try
+        {
+            if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0)
+            {
+                return null;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+
+        return candidate;
+    }
+
+    public static async Task<string> LoadSchemaScriptAsync(
+        Assembly assembly,
+        string embeddedResourceName,
+        string scriptFileName,
+        CancellationToken ct = default,
+        string? baseDirectoryOverride = null)
+    {
+        var diskPath = ResolveMigrationFilePath(scriptFileName, baseDirectoryOverride);
+        if (diskPath is not null)
+        {
+            var diskSql = await File.ReadAllTextAsync(diskPath, ct).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(diskSql))
+            {
+                return diskSql;
+            }
+        }
+
+        return await LoadEmbeddedScriptAsync(assembly, embeddedResourceName, ct).ConfigureAwait(false);
+    }
+
+    public static async Task ExecuteSchemaScriptAsync(
+        Assembly assembly,
+        string embeddedResourceName,
+        string scriptFileName,
+        string connectionString,
+        CancellationToken ct = default,
+        string? baseDirectoryOverride = null)
+    {
+        var sql = await LoadSchemaScriptAsync(
+            assembly,
+            embeddedResourceName,
+            scriptFileName,
+            ct,
+            baseDirectoryOverride).ConfigureAwait(false);
+        await ExecuteScriptAsync(connectionString, sql, ct).ConfigureAwait(false);
+    }
+
     public static async Task<string> LoadEmbeddedScriptAsync(
         Assembly assembly,
         string resourceName,

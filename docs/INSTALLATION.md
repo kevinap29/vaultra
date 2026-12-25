@@ -6,9 +6,26 @@ This guide walks you through installing, configuring, and connecting **Vaultra M
 
 ---
 
-## Option 1 — Prebuilt Binary (Fastest for Local Use)
+## Option 1 — One-Liner CLI Installer & Prebuilt Binary (Fastest for Local Use)
 
 No `.NET SDK` or `Node.js` required.
+
+### Recommended: One-Liner Installer (Auto SHA-256 Verify + `PATH`)
+
+- **Windows (PowerShell):**
+  ```powershell
+  irm https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.ps1 | iex
+  ```
+  Installs `vaultra.exe` + `db\migrations\*.sql` to `%LOCALAPPDATA%\Vaultra\bin` and adds it to your User `PATH`.
+- **macOS / Linux:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.sh | bash
+  ```
+  Installs `vaultra` + `db/migrations/*.sql` to `~/.local/share/vaultra/bin` and creates an `exec` wrapper at `~/.local/bin/vaultra`.
+
+> **Self-Update Anytime:** Run `vaultra update --check` or `vaultra update` (SHA-256 verified against `SHA256SUMS.txt`).
+
+### Manual Archive Download (Offline / Air-Gapped)
 
 1. **Download** the archive for your platform from **GitHub Releases** (`linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64`) along with `SHA256SUMS.txt`.
 2. **Verify integrity (recommended):**
@@ -18,37 +35,37 @@ No `.NET SDK` or `Node.js` required.
      ```
    - Windows PowerShell:
      ```powershell
-     Get-FileHash .\vaultra-mcp-win-x64.zip -Algorithm SHA256
+     Get-FileHash .\vaultra-v1.0.0-win-x64.zip -Algorithm SHA256
      ```
-3. **Extract** the archive and add the folder to your `PATH` (keep the `db/migrations/` directory next to the `vaultra-mcp` binary).
+3. **Extract** the archive and add the folder to your `PATH` (keep the `db/migrations/` directory next to the `vaultra` binary).
 4. **Initialize your starter config:**
    ```bash
    # Zero-dependency SQLite + FTS5 (works immediately):
-   vaultra-mcp init --provider sqlite --embedding none
+   vaultra init --provider sqlite --embedding none
 
    # Or SQLite + offline ONNX semantic search:
-   vaultra-mcp init --provider sqlite --embedding onnx --force
-   vaultra-mcp download-model --preset bge-small-en-v1.5
+   vaultra init --provider sqlite --embedding onnx --force
+   vaultra download-model --preset bge-small-en-v1.5
 
    # Or Obsidian Vault as Primary Store:
-   vaultra-mcp init --provider obsidian --embedding onnx --force
+   vaultra init --provider obsidian --embedding onnx --force
    ```
 5. **Set your Dashboard Owner Passphrase** *(required for HTTP Operator Dashboard login)*:
    ```bash
    # Interactive masked prompt (recommended — avoids shell history):
-   vaultra-mcp hash-passphrase
+   vaultra hash-passphrase
 
    # Or pipe via stdin for scripts/CI:
-   printf '%s' "$OWNER_PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
+   printf '%s' "$OWNER_PASSPHRASE" | vaultra hash-passphrase --stdin
    ```
    Copy the output string into `Vaultra.Auth.OwnerPassphraseHash` inside `vaultra.json` (or env var `Vaultra__Auth__OwnerPassphraseHash`).
 6. **Verify your setup:**
    ```bash
-   vaultra-mcp doctor --config vaultra.json
+   vaultra doctor --config vaultra.json
    ```
 7. **Run:**
-   - HTTP + Dashboard (`http://127.0.0.1:8100/dashboard`): `vaultra-mcp --config vaultra.json`
-   - Local `--stdio` MCP mode: `vaultra-mcp --stdio --config vaultra.json`
+   - HTTP + Dashboard (`http://127.0.0.1:8100/dashboard`): `vaultra --config vaultra.json`
+   - Local `--stdio` MCP mode: `vaultra --stdio --config vaultra.json`
 
 ---
 
@@ -88,8 +105,8 @@ Open `http://127.0.0.1:8100/dashboard` and log in with your passphrase.
 
 ### Why `:latest` Is Used in Optional Ollama Profile & Starter Snippets
 - `deploy/docker-compose.yml` uses `ollama/ollama:latest` in the optional local `ollama` profile so developers immediately get support for newly released local embedding models without manual compose edits.
-- The Dashboard's **Providers & Setup → Docker Compose** starter snippet shows `ghcr.io/kevinap29/vaultra-mcp:latest` so first-time users can copy-paste and try the newest release immediately.
-- **Production best practice:** Always replace `:latest` with an immutable semver tag or digest (for example `ghcr.io/kevinap29/vaultra-mcp:1.0.0`, `qdrant/qdrant:v1.21.0`, or `ollama/ollama:<specific-version>`) so upgrades are intentional and reproducible.
+- The Dashboard's **Providers & Setup → Docker Compose** starter snippet shows `ghcr.io/kevinap29/vaultra:latest` so first-time users can copy-paste and try the newest release immediately.
+- **Production best practice:** Always replace `:latest` with an immutable semver tag or digest (for example `ghcr.io/kevinap29/vaultra:1.0.0`, `qdrant/qdrant:v1.21.0`, or `ollama/ollama:<specific-version>`) so upgrades are intentional and reproducible.
 
 ---
 
@@ -102,8 +119,8 @@ Open `http://127.0.0.1:8100/dashboard` and log in with your passphrase.
 ### Steps
 ```powershell
 # 1. Clone repository
-git clone https://github.com/kevinap29/vaultra-mcp.git
-cd vaultra-mcp
+git clone https://github.com/kevinap29/vaultra.git
+cd vaultra
 
 # 2. Build static SvelteKit Operator Dashboard -> src/VaultraMcp.Server/wwwroot/
 npm --prefix frontend ci
@@ -133,16 +150,16 @@ Tuned for low-RAM Ubuntu Linux VPS (2 GB RAM) with glibc arena limits and cgroup
    ```
 2. **Prepare runtime directories:**
    ```bash
-   mkdir -p ~/vaultra-mcp/current ~/vaultra-mcp/shared/data ~/vaultra-mcp/shared/models
-   chmod 700 ~/vaultra-mcp/shared/data
+   mkdir -p ~/vaultra/current ~/vaultra/shared/data ~/vaultra/shared/models
+   chmod 700 ~/vaultra/shared/data
    ```
-3. **Publish/copy `vaultra-mcp` build artifacts** into `~/vaultra-mcp/current/` (including `wwwroot/` and `db/migrations/`).
+3. **Publish/copy `vaultra` build artifacts** into `~/vaultra/current/` (including `wwwroot/` and `db/migrations/`).
 4. **(Optional) Download SHA-256 verified ONNX model:**
    ```bash
    chmod +x deploy/scripts/download-onnx-model.sh
-   ./deploy/scripts/download-onnx-model.sh ~/vaultra-mcp/shared/models/bge-small-en-v1.5-onnx-q
+   ./deploy/scripts/download-onnx-model.sh ~/vaultra/shared/models/bge-small-en-v1.5-onnx-q
    ```
-5. **Create `~/vaultra-mcp/shared/.env`** from `deploy/env.example` (`chmod 600`):
+5. **Create `~/vaultra/shared/.env`** from `deploy/env.example` (`chmod 600`):
    - Set `AllowedHosts=memory.yourdomain.com;127.0.0.1;localhost`
    - Set `Vaultra__PublicBaseUrl=https://memory.yourdomain.com`
    - Set `Vaultra__TrustProxyHeaders=true` (and `Vaultra__TrustCloudflareHeaders=true` **only** if behind Cloudflare Tunnel)
@@ -150,9 +167,9 @@ Tuned for low-RAM Ubuntu Linux VPS (2 GB RAM) with glibc arena limits and cgroup
 6. **Install and start systemd user unit:**
    ```bash
    mkdir -p ~/.config/systemd/user
-   cp deploy/systemd/vaultra-mcp.service ~/.config/systemd/user/vaultra-mcp.service
+   cp deploy/systemd/vaultra.service ~/.config/systemd/user/vaultra.service
    systemctl --user daemon-reload
-   systemctl --user enable --now vaultra-mcp.service
+   systemctl --user enable --now vaultra.service
    curl -fsS http://127.0.0.1:8100/healthz
    ```
 7. **Point your reverse proxy (Cloudflare Tunnel / Caddy / Nginx)** to `http://127.0.0.1:8100`. Never enable HTTPS redirection inside Kestrel (`UseHttpsRedirection` is intentionally disabled).
@@ -167,7 +184,7 @@ Add to `claude_desktop_config.json`:
 {
   "mcpServers": {
     "vaultra": {
-      "command": "vaultra-mcp",
+      "command": "vaultra",
       "args": ["--stdio", "--config", "/absolute/path/to/vaultra.json"]
     }
   }

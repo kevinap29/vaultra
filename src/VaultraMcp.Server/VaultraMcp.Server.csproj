@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>vaultra-mcp</AssemblyName>
+    <AssemblyName>vaultra</AssemblyName>
     <RootNamespace>VaultraMcp.Server</RootNamespace>
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>

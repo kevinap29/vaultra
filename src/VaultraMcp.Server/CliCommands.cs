@@ -16,7 +16,7 @@ namespace VaultraMcp.Server;
 
 /// <summary>
 /// Friendly developer &amp; operator CLI subcommands:
-/// <c>init</c>, <c>hash-passphrase</c>, <c>doctor</c>, <c>download-model</c>, and <c>mirror-sync</c>.
+/// <c>init</c>, <c>hash-passphrase</c>, <c>doctor</c>, <c>download-model</c>, <c>mirror-sync</c>, and <c>update</c>.
 /// </summary>
 public static partial class CliCommands
 {
@@ -45,6 +45,7 @@ public static partial class CliCommands
             "doctor" or
             "download-model" or
             "mirror-sync" or
+            "update" or
             "version" or
             "--version" or
             "-v" or
@@ -80,6 +81,7 @@ public static partial class CliCommands
             "doctor" => RunDoctorAsync(rest, stdout, stderr, ct),
             "download-model" => RunDownloadModelAsync(rest, stdout, stderr, httpClient, ct),
             "mirror-sync" => RunMirrorSyncAsync(rest, stdout, stderr, ct),
+            "update" => SelfUpdateCommand.ExecuteAsync(rest, stdout, stderr, ct, stdin: stdin),
             "version" or "--version" or "-v" => RunVersionAsync(stdout),
             "help" or "--help" or "-h" => RunHelpAsync(stdout),
             _ => Task.FromResult(1)
@@ -88,7 +90,7 @@ public static partial class CliCommands
 
     private static Task<int> RunVersionAsync(TextWriter stdout)
     {
-        stdout.WriteLine($"vaultra-mcp v{VaultraVersion.Current}");
+        stdout.WriteLine($"vaultra v{VaultraVersion.Current}");
         return Task.FromResult(0);
     }
 
@@ -103,14 +105,15 @@ public static partial class CliCommands
         writer.WriteLine("Vaultra MCP — Pluggable, Local-First Memory Vault for AI Agents");
         writer.WriteLine();
         writer.WriteLine("Usage:");
-        writer.WriteLine("  vaultra-mcp [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server");
-        writer.WriteLine("  vaultra-mcp --stdio [--config <path>]          Start local stdio MCP server (logs to stderr)");
-        writer.WriteLine("  vaultra-mcp init [options]                     Generate a clean vaultra.json config file");
-        writer.WriteLine("  vaultra-mcp hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (masked prompt or stdin)");
-        writer.WriteLine("  vaultra-mcp doctor [--config <path>]           Run diagnostics on control plane, storage, embedding & mirror");
-        writer.WriteLine("  vaultra-mcp download-model [options]           Download & SHA-256 verify ONNX embedding model");
-        writer.WriteLine("  vaultra-mcp mirror-sync [--namespace <ns>]     Trigger full one-way Obsidian/Markdown mirror sync");
-        writer.WriteLine("  vaultra-mcp --version                          Print Vaultra MCP version and exit");
+        writer.WriteLine("  vaultra [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server");
+        writer.WriteLine("  vaultra --stdio [--config <path>]          Start local stdio MCP server (logs to stderr)");
+        writer.WriteLine("  vaultra init [options]                     Generate a clean vaultra.json config file");
+        writer.WriteLine("  vaultra hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (masked prompt or stdin)");
+        writer.WriteLine("  vaultra doctor [--config <path>]           Run diagnostics on control plane, storage, embedding & mirror");
+        writer.WriteLine("  vaultra download-model [options]           Download & SHA-256 verify ONNX embedding model");
+        writer.WriteLine("  vaultra mirror-sync [--namespace <ns>]     Trigger full one-way Obsidian/Markdown mirror sync");
+        writer.WriteLine("  vaultra update [options]                   Check for or install the latest GitHub release");
+        writer.WriteLine("  vaultra --version                          Print Vaultra MCP version and exit");
     }
 
     private static async Task<int> RunInitAsync(
@@ -203,13 +206,13 @@ public static partial class CliCommands
 
         stdout.WriteLine($"[ok] Created Vaultra MCP config at '{fullOutput}' (storage={provider}, embedding={embedding}).");
         stdout.WriteLine("Next steps:");
-        stdout.WriteLine("  1. Set Vaultra.Auth.OwnerPassphraseHash via: vaultra-mcp hash-passphrase (interactive) or echo <pass> | vaultra-mcp hash-passphrase --stdin");
+        stdout.WriteLine("  1. Set Vaultra.Auth.OwnerPassphraseHash via: vaultra hash-passphrase (interactive) or echo <pass> | vaultra hash-passphrase --stdin");
         if (embedding == VaultraConstants.EmbeddingProviders.Onnx)
         {
-            stdout.WriteLine("  2. Provision ONNX model via: vaultra-mcp download-model");
+            stdout.WriteLine("  2. Provision ONNX model via: vaultra download-model");
         }
 
-        stdout.WriteLine($"  3. Verify configuration via: vaultra-mcp doctor --config \"{outputPath}\"");
+        stdout.WriteLine($"  3. Verify configuration via: vaultra doctor --config \"{outputPath}\"");
         return 0;
     }
 
@@ -269,16 +272,16 @@ public static partial class CliCommands
         {
             if (string.IsNullOrEmpty(args[0]))
             {
-                stderr.WriteLine("[error] Usage: vaultra-mcp hash-passphrase [--stdin]");
+                stderr.WriteLine("[error] Usage: vaultra hash-passphrase [--stdin]");
                 return 1;
             }
 
-            stderr.WriteLine("[warn] Passing a passphrase as a positional CLI argument exposes it in shell history and process listings. Prefer running 'vaultra-mcp hash-passphrase' interactively or piping via '--stdin'.");
+            stderr.WriteLine("[warn] Passing a passphrase as a positional CLI argument exposes it in shell history and process listings. Prefer running 'vaultra hash-passphrase' interactively or piping via '--stdin'.");
             passphrase = args[0];
         }
         else
         {
-            stderr.WriteLine("[error] Usage: vaultra-mcp hash-passphrase [--stdin]");
+            stderr.WriteLine("[error] Usage: vaultra hash-passphrase [--stdin]");
             return 1;
         }
 

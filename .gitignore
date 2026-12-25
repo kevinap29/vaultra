@@ -6,10 +6,12 @@ obj/
 *.cache
 TestResults/
 
-# Node / Frontend
+# Node / Frontend & Website
 node_modules/
 frontend/.svelte-kit/
 frontend/build/
+website/.svelte-kit/
+website/build/
 src/VaultraMcp.Server/wwwroot/
 
 # Runtime data & models (ANCHORED to repo root — safe on case-insensitive Windows Git)

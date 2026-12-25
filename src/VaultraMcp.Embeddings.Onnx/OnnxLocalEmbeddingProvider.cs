@@ -67,7 +67,7 @@ public sealed class OnnxLocalEmbeddingProvider : IEmbeddingProvider, IDisposable
         if (_session is null || _tokenizer is null)
         {
             throw new InvalidOperationException(
-                _initError ?? $"ONNX model '{_options.ModelName}' is not loaded. Run 'vaultra-mcp download-model' to provision model files.");
+                _initError ?? $"ONNX model '{_options.ModelName}' is not loaded. Run 'vaultra download-model' to provision model files.");
         }
 
         var preparedText = ApplyPurposePrefix(text, purpose, _options);

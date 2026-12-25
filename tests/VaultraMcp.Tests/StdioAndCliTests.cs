@@ -184,7 +184,7 @@ public sealed class StdioAndCliTests
             Assert.Equal(0, mirrorCode);
             Assert.Contains("Mirror sync completed", mirrorOut.ToString());
 
-            // 6. --version / -v / version print vaultra-mcp v<Current> and exit 0
+            // 6. --version / -v / version print vaultra v<Current> and exit 0
             Assert.Equal("1.2.3-rc.1", VaultraVersion.NormalizeInformationalVersion("1.2.3-rc.1+abcdef0"));
             foreach (var flag in new[] { "--version", "-v", "version" })
             {
@@ -192,7 +192,7 @@ public sealed class StdioAndCliTests
                 var verOut = new StringWriter();
                 var verCode = await CliCommands.ExecuteAsync([flag], verOut, new StringWriter());
                 Assert.Equal(0, verCode);
-                Assert.Equal($"vaultra-mcp v{VaultraVersion.Current}", verOut.ToString().Trim());
+                Assert.Equal($"vaultra v{VaultraVersion.Current}", verOut.ToString().Trim());
             }
         }
         finally
@@ -233,6 +233,7 @@ public sealed class StdioAndCliTests
 
             var serverDll = typeof(Program).Assembly.Location;
             Assert.True(File.Exists(serverDll), $"Server assembly not found at '{serverDll}'.");
+            Assert.Equal("vaultra.dll", Path.GetFileName(serverDll));
 
             var psi = new ProcessStartInfo
             {
@@ -292,7 +293,7 @@ public sealed class StdioAndCliTests
                     }
                 }))
                 {
-                    Assert.Equal("vaultra-mcp", initResp.RootElement.GetProperty("result").GetProperty("serverInfo").GetProperty("name").GetString());
+                    Assert.Equal("vaultra", initResp.RootElement.GetProperty("result").GetProperty("serverInfo").GetProperty("name").GetString());
                 }
 
                 // 2. notifications/initialized
@@ -342,7 +343,7 @@ public sealed class StdioAndCliTests
                         {
                             content = "Stdio transport runs cleanly with zero stdout log pollution.",
                             category = "pattern",
-                            repo_name = "vaultra-mcp",
+                            repo_name = "vaultra",
                             topic_key = "stdio-clean-stdout"
                         }
                     }

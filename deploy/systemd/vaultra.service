@@ -1,12 +1,12 @@
 [Unit]
-Description=Vaultra MCP Server & Operator Dashboard (.NET 10)
+Description=Vaultra Server & Operator Dashboard (.NET 10)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/vaultra-mcp/current
-EnvironmentFile=%h/vaultra-mcp/shared/.env
+WorkingDirectory=%h/vaultra/current
+EnvironmentFile=%h/vaultra/shared/.env
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 Environment=DOTNET_EnableDiagnostics=0
@@ -15,7 +15,7 @@ Environment=DOTNET_GCHeapHardLimit=0xC000000
 Environment=MALLOC_ARENA_MAX=2
 Environment=MALLOC_MMAP_THRESHOLD_=131072
 Environment=MALLOC_TRIM_THRESHOLD_=131072
-ExecStart=/usr/bin/dotnet %h/vaultra-mcp/current/vaultra-mcp.dll
+ExecStart=/usr/bin/dotnet %h/vaultra/current/vaultra.dll
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=20
@@ -30,7 +30,7 @@ MemorySwapMax=64M
 
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=vaultra-mcp
+SyslogIdentifier=vaultra
 
 [Install]
 WantedBy=default.target

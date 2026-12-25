@@ -385,7 +385,7 @@ public sealed class HttpServerAndOAuth21Tests
             collection = "default",
             content = "Vaultra Admin API stores records cleanly into SQLite and mirrors to Obsidian.",
             category = "decision",
-            repoName = "vaultra-mcp",
+            repoName = "vaultra",
             subdir = ".",
             tags = new[] { "admin", "mirror" },
             topicKey = "admin-mirror-e2e",
@@ -421,9 +421,14 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Equal(1, syncJson.GetProperty("skippedCount").GetInt32());
 
         var snippets = await client.GetFromJsonAsync<JsonElement>("/admin/api/setup/snippets");
-        Assert.Contains("vaultra-mcp", snippets.GetProperty("claudeDesktopStdio").GetString());
+        var claudeSnippet = snippets.GetProperty("claudeDesktopStdio").GetString();
+        var cursorSnippet = snippets.GetProperty("cursorStdio").GetString();
+        var composeSnippet = snippets.GetProperty("dockerCompose").GetString();
+        Assert.Contains("\"command\": \"vaultra\"", claudeSnippet);
+        Assert.Contains("\"command\": \"vaultra\"", cursorSnippet);
         Assert.Contains($"{VaultraTestWebAppFactory.PublicOrigin}/mcp", snippets.GetProperty("mcpUrl").GetString());
-        Assert.Contains("ghcr.io/kevinap29/vaultra-mcp:latest", snippets.GetProperty("dockerCompose").GetString());
+        Assert.Contains("ghcr.io/kevinap29/vaultra:latest", composeSnippet);
+        Assert.Contains("  vaultra:", composeSnippet);
 
         var connector = await client.GetFromJsonAsync<JsonElement>("/admin/api/oauth/connector");
         Assert.Equal(VaultraTestWebAppFactory.TestClientId, connector.GetProperty("clientId").GetString());

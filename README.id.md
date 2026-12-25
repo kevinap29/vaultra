@@ -55,29 +55,43 @@ Mayoritas server memori AI agent mengunci kamu ke satu vector database saja, but
 
 > Untuk panduan lengkap langkah demi langkah (Binary Windows/macOS/Linux, Docker, Build dari Source, VPS Ubuntu `systemd`, dan koneksi ke Claude Desktop / Cursor / Antigravity / Gemini Web / Obsidian), baca **[Panduan Instalasi Lengkap](docs/INSTALLATION.id.md)**.
 
-### 1. Jalan Lokal Tanpa Dependensi (CLI + Dashboard)
+### 1. Instalasi 1-Baris & Jalan Lokal Tanpa Dependensi (CLI + Dashboard)
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.ps1 | iex
+```
+
+**macOS / Linux:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.sh | bash
+```
+
+*(Kedua installer memverifikasi checksum `SHA256SUMS.txt` secara fail-closed dan memasang binary `vaultra` beserta `db/migrations/*.sql`. Untuk pembaruan versi berikutnya, jalankan `vaultra update`.)*
 
 ```bash
 # 1. Buat file konfigurasi awal vaultra.json (default: sqlite + none/FTS5)
-vaultra-mcp init --provider sqlite --embedding none
+vaultra init --provider sqlite --embedding none
 
 # 2. Buat hash passphrase secara interaktif (aman dari shell history)
-vaultra-mcp hash-passphrase
+vaultra hash-passphrase
 # Atau pipe via stdin untuk otomasi:
-# printf '%s' "$PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
+# printf '%s' "$PASSPHRASE" | vaultra hash-passphrase --stdin
 
 # 3. Cek kesehatan konfigurasi & storage
-vaultra-mcp doctor
+vaultra doctor
 
 # 4. Jalankan server HTTP + Dashboard (http://127.0.0.1:8100/dashboard)
-vaultra-mcp
+vaultra
 ```
 
 Mau aktifkan pencarian semantik offline dengan ONNX lokal?
 
 ```bash
-vaultra-mcp init --provider sqlite --embedding onnx --force
-vaultra-mcp download-model --preset bge-small-en-v1.5
+vaultra init --provider sqlite --embedding onnx --force
+vaultra download-model --preset bge-small-en-v1.5
 ```
 
 ### 2. Mode Lokal `--stdio` (Claude Desktop / Cursor / Antigravity)
@@ -86,7 +100,7 @@ vaultra-mcp download-model --preset bge-small-en-v1.5
 {
   "mcpServers": {
     "vaultra": {
-      "command": "vaultra-mcp",
+      "command": "vaultra",
       "args": ["--stdio", "--config", "/path/to/vaultra.json"]
     }
   }
@@ -110,8 +124,8 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 ```
 
 > **Catatan Soal Tag Docker `:latest` vs Pin Versi:**
-> - Di `deploy/docker-compose.yml`, profil opsional `ollama` memakai `ollama/ollama:latest` supaya developer lokal otomatis mendapat dukungan model embedding terbaru, dan snippet starter di Dashboard menampilkan `ghcr.io/kevinap29/vaultra-mcp:latest` agar mudah dicoba.
-> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra-mcp:1.0.0`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
+> - Di `deploy/docker-compose.yml`, profil opsional `ollama` memakai `ollama/ollama:latest` supaya developer lokal otomatis mendapat dukungan model embedding terbaru, dan snippet starter di Dashboard menampilkan `ghcr.io/kevinap29/vaultra:latest` agar mudah dicoba.
+> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra:1.0.0`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
 
 ---
 
@@ -125,13 +139,14 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 | **`memory_status`** | Read-only discovery: melaporkan storage, embedding, mode pencarian, namespace, kategori, mirror, dan kapabilitas aktif. |
 
 ```text
-vaultra-mcp [--config <path>]                  Jalankan HTTP + Operator Dashboard + /mcp
-vaultra-mcp --stdio [--config <path>]          Jalankan server MCP lokal via stdio (log ke stderr)
-vaultra-mcp init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
-vaultra-mcp hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (prompt interaktif / stdin)
-vaultra-mcp doctor [--config <path>]           Diagnostik control plane, storage, embedding, mirror & RAM
-vaultra-mcp download-model [options]           Unduh & verifikasi SHA-256 model ONNX (--preset, --dir, --force)
-vaultra-mcp mirror-sync [--namespace <ns>]     Sinkronisasi penuh satu arah ke Obsidian/Markdown mirror
+vaultra [--config <path>]                      Jalankan HTTP + Operator Dashboard + /mcp
+vaultra --stdio [--config <path>]              Jalankan server MCP lokal via stdio (log ke stderr)
+vaultra init [options]                         Generate vaultra.json (--provider, --embedding, --output, --force)
+vaultra hash-passphrase [--stdin]              Generate PBKDF2-SHA256 OwnerPassphraseHash (prompt interaktif / stdin)
+vaultra doctor [--config <path>]               Diagnostik control plane, storage, embedding, mirror & RAM
+vaultra download-model [options]               Unduh & verifikasi SHA-256 model ONNX (--preset, --dir, --force)
+vaultra mirror-sync [--namespace <ns>]         Sinkronisasi penuh satu arah ke Obsidian/Markdown mirror
+vaultra update [options]                       Perbarui CLI vaultra ke rilis terbaru dengan verifikasi SHA-256
 ```
 
 ---
