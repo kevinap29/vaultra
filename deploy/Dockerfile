@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: Build SvelteKit static dashboard -> src/VaultraMcp.Server/wwwroot
-FROM node:22-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 WORKDIR /src
 
 COPY frontend/package.json frontend/package-lock.json frontend/
