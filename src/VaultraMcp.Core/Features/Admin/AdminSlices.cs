@@ -620,7 +620,7 @@ public sealed class GetClientSnippetsHandler(
 {
   "mcpServers": {
     "vaultra-memory": {
-      "command": "vaultra-mcp",
+      "command": "vaultra",
       "args": ["--stdio", "--config", "/path/to/vaultra.json"]
     }
   }
@@ -631,7 +631,7 @@ public sealed class GetClientSnippetsHandler(
 {
   "mcpServers": {
     "vaultra-memory": {
-      "command": "vaultra-mcp",
+      "command": "vaultra",
       "args": ["--stdio"]
     }
   }
@@ -675,8 +675,8 @@ Default Scope:        {VaultraConstants.DefaultScope}
 
         var dockerCompose = $$"""
 services:
-  vaultra-mcp:
-    image: ghcr.io/kevinap29/vaultra-mcp:latest
+  vaultra:
+    image: ghcr.io/kevinap29/vaultra:latest
     ports:
       - "127.0.0.1:8100:8100"
     environment:

@@ -6,6 +6,8 @@ build/
 TestResults/
 frontend/.svelte-kit/
 frontend/build/
+website/.svelte-kit/
+website/build/
 src/VaultraMcp.Server/wwwroot/
 /data/
 /models/

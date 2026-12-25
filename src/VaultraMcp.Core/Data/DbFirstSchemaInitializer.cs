@@ -20,15 +20,17 @@ public sealed class DbFirstSchemaInitializer(
     ILogger<DbFirstSchemaInitializer> logger)
 {
     public const string EmbeddedSqlResourceName = "VaultraMcp.Core.Sql.001_init_control_plane.sql";
+    public const string MigrationFileName = "001_init_control_plane.sql";
 
     public async Task<BootstrapInitializationResult> InitializeAsync(CancellationToken ct = default)
     {
         SqlScriptRunner.EnsureSqliteDirectoryExists(options.Value.ControlPlaneSqlitePath);
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        var sqlScript = await SqlScriptRunner.LoadEmbeddedScriptAsync(
+        var sqlScript = await SqlScriptRunner.LoadSchemaScriptAsync(
             typeof(DbFirstSchemaInitializer).Assembly,
             EmbeddedSqlResourceName,
+            MigrationFileName,
             ct).ConfigureAwait(false);
 
         if (db.Database.GetDbConnection() is SqliteConnection sqliteConnection)

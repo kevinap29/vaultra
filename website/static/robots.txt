@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kevinap29.github.io/vaultra/sitemap.xml

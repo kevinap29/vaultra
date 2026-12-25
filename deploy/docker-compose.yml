@@ -3,8 +3,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: ${VAULTRA_IMAGE:-ghcr.io/kevinap29/vaultra-mcp:1.0.0}
-    container_name: vaultra-mcp
+    image: ${VAULTRA_IMAGE:-ghcr.io/kevinap29/vaultra:1.0.0}
+    container_name: vaultra
     restart: unless-stopped
     mem_limit: 448m
     cap_drop:

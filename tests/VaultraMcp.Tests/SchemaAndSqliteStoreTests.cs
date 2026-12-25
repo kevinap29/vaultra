@@ -126,7 +126,7 @@ public sealed class SchemaAndSqliteStoreTests
             Assert.True(health.IsHealthy);
             Assert.Contains("WAL", health.Message, StringComparison.OrdinalIgnoreCase);
 
-            var idAuth = UuidV5Helper.ComputeMemoryPointId("decision", "vaultra-mcp", ".", "OAuth v1", "oauth-pkce");
+            var idAuth = UuidV5Helper.ComputeMemoryPointId("decision", "vaultra", ".", "OAuth v1", "oauth-pkce");
             var idSqlite = UuidV5Helper.ComputeMemoryPointId("pattern", "global", ".", "SQLite WAL pattern", "sqlite-wal");
             var idOtherNs = UuidV5Helper.ComputeMemoryPointId("note", "sandbox", ".", "Secondary namespace note", "sandbox-note");
 
@@ -139,7 +139,7 @@ public sealed class SchemaAndSqliteStoreTests
                     Score: null,
                     Document: $"Initial OAuth 2.1 PKCE decision tracking token {idAuth}",
                     Category: "decision",
-                    RepoName: "vaultra-mcp",
+                    RepoName: "vaultra",
                     Subdir: ".",
                     Tags: ["oauth2.1", "pkce"],
                     TopicKey: "oauth-pkce",
@@ -159,7 +159,7 @@ public sealed class SchemaAndSqliteStoreTests
                     Score: null,
                     Document: $"Updated OAuth 2.1 PKCE S256 decision for {idAuth} with rotating refresh families",
                     Category: "decision",
-                    RepoName: "vaultra-mcp",
+                    RepoName: "vaultra",
                     Subdir: ".",
                     Tags: ["oauth2.1", "pkce", "s256"],
                     TopicKey: "oauth-pkce",
@@ -220,7 +220,7 @@ public sealed class SchemaAndSqliteStoreTests
                 QueryText: $"{idAuth} : NOT * ^",
                 QueryVector: null,
                 Category: "any",
-                RepoName: "vaultra-mcp",
+                RepoName: "vaultra",
                 IncludeGlobal: true,
                 Limit: 5,
                 MinScore: 0.0f,
@@ -250,7 +250,7 @@ public sealed class SchemaAndSqliteStoreTests
                 QueryText: "OAuth PKCE S256 rotating refresh",
                 QueryVector: [1f, 0.15f, 0f, 0f],
                 Category: "any",
-                RepoName: "vaultra-mcp",
+                RepoName: "vaultra",
                 IncludeGlobal: true,
                 Limit: 5,
                 MinScore: 0.72f,

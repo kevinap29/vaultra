@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.id.md">Bahasa Indonesia</a>
+  <strong>English</strong> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="https://kevinap29.github.io/vaultra/">Docs Website</a> · <a href="https://kevinap29.github.io/vaultra/changelog/">Changelog</a> · <a href="https://kevinap29.github.io/vaultra/demo/">Live Demo</a>
 </p>
 
 <p align="center">
@@ -53,29 +53,47 @@ Most AI agent memory servers lock you into a single vector database, require hea
 
 ## Quick Start
 
-### 1. Local Zero-Dep Start (CLI + Dashboard)
+### 1. One-Liner CLI Install & Zero-Dep Start (No .NET SDK Needed)
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.ps1 | iex
+```
+
+**macOS / Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.sh | bash
+```
+
+Then initialize and start:
 
 ```bash
 # Generate starter vaultra.json (default: sqlite + none/FTS5)
-vaultra-mcp init --provider sqlite --embedding none
+vaultra init --provider sqlite --embedding none
 
 # Generate an owner passphrase hash interactively (avoids shell history exposure)
-vaultra-mcp hash-passphrase
+vaultra hash-passphrase
 # Or pipe via stdin for automation:
-# printf '%s' "$PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
+# printf '%s' "$PASSPHRASE" | vaultra hash-passphrase --stdin
 
 # Run health & config diagnostics
-vaultra-mcp doctor
+vaultra doctor
 
 # Start HTTP server + Operator Dashboard (http://127.0.0.1:8100/dashboard)
-vaultra-mcp
+vaultra
 ```
 
 Want local offline semantic search too? Download the SHA-256 verified ONNX model in one command:
 
 ```bash
-vaultra-mcp init --provider sqlite --embedding onnx --force
-vaultra-mcp download-model --preset bge-small-en-v1.5
+vaultra init --provider sqlite --embedding onnx --force
+vaultra download-model --preset bge-small-en-v1.5
+```
+
+Keep Vaultra up to date anytime:
+```bash
+vaultra update --check
+vaultra update
 ```
 
 ### 2. Local `--stdio` Mode (Claude Desktop / Cursor / Antigravity)
@@ -84,7 +102,7 @@ vaultra-mcp download-model --preset bge-small-en-v1.5
 {
   "mcpServers": {
     "vaultra": {
-      "command": "vaultra-mcp",
+      "command": "vaultra",
       "args": ["--stdio", "--config", "/path/to/vaultra.json"]
     }
   }
@@ -110,8 +128,8 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 ```
 
 > **Note on Docker Image Tags (`:latest` vs Pinned Versions):**
-> - In `deploy/docker-compose.yml`, the optional `ollama` profile uses `ollama/ollama:latest` so local developers immediately get support for newly released embedding models, and the Dashboard starter snippet displays `ghcr.io/kevinap29/vaultra-mcp:latest` for zero-friction onboarding.
-> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra-mcp:1.0.0`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
+> - In `deploy/docker-compose.yml`, the optional `ollama` profile uses `ollama/ollama:latest` so local developers immediately get support for newly released embedding models, and the Dashboard starter snippet displays `ghcr.io/kevinap29/vaultra:latest` for zero-friction onboarding.
+> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra:1.0.0`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
 
 > Need full step-by-step instructions for **Prebuilt Binaries (Windows/macOS/Linux)**, **Docker**, **Build from Source**, **Ubuntu VPS (`systemd`)**, and **connecting Claude Desktop / Cursor / Antigravity / Gemini Web / Obsidian**? Read the complete [Installation Guide](docs/INSTALLATION.md) ([Panduan Instalasi Bahasa Indonesia](docs/INSTALLATION.id.md)).
 
@@ -131,13 +149,14 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 ## CLI Reference
 
 ```text
-vaultra-mcp [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server
-vaultra-mcp --stdio [--config <path>]          Start local stdio MCP server (logs strictly to stderr)
-vaultra-mcp init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
-vaultra-mcp hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (interactive prompt or stdin)
-vaultra-mcp doctor [--config <path>]           Diagnose control plane, storage, embedding, mirror & memory limit
-vaultra-mcp download-model [options]           Download & SHA-256 verify ONNX model (--preset, --dir, --force)
-vaultra-mcp mirror-sync [--namespace <ns>]     Run full one-way Obsidian/Markdown mirror sync
+vaultra [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server
+vaultra --stdio [--config <path>]          Start local stdio MCP server (logs strictly to stderr)
+vaultra init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
+vaultra hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (interactive prompt or stdin)
+vaultra doctor [--config <path>]           Diagnose control plane, storage, embedding, mirror & memory limit
+vaultra download-model [options]           Download & SHA-256 verify ONNX model (--preset, --dir, --force)
+vaultra mirror-sync [--namespace <ns>]     Run full one-way Obsidian/Markdown mirror sync
+vaultra update [--check] [--version <tag>] Self-update binary + migrations from GitHub Releases (SHA-256 verified)
 ```
 
 ---
@@ -149,8 +168,10 @@ vaultra-mcp mirror-sync [--namespace <ns>]     Run full one-way Obsidian/Markdow
 - `src/VaultraMcp.Core` — Vertical Slice handlers, `IMediator`, `SecretGuard`, `UuidV5Helper`, `MarkdownMemoryCodec`, `HybridRrfRanker`, OAuth 2.1, Audit, SSE, MCP tools
 - `src/VaultraMcp.Providers.{Sqlite,Qdrant,Obsidian}` — Modular storage & mirror implementations
 - `src/VaultraMcp.Embeddings.{Onnx,Http}` — Local ONNX INT8 & HTTP/Lexical embedding providers
-- `src/VaultraMcp.Server` — Unified HTTP + Dashboard + `--stdio` + CLI host (`vaultra-mcp`)
+- `src/VaultraMcp.Server` — Unified HTTP + Dashboard + `--stdio` + CLI host (`vaultra`)
 - `frontend/` — SvelteKit 3 / Svelte 5 / Tailwind CSS v4 static Operator Console (`wwwroot/`)
+- `website/` — Bilingual Docs, Changelog & Interactive Demo website (`https://kevinap29.github.io/vaultra/`)
+- `scripts/` — SHA-256 verified one-liner installers (`install.ps1`, `install.sh`)
 - `db/migrations/` — Strict DB-First SQLite WAL schemas (`001_init_control_plane.sql`, `002_init_sqlite_store.sql`, `003_init_obsidian_sidecar.sql`)
 
 ### Prerequisites & Commands
@@ -171,7 +192,8 @@ dotnet test VaultraMcp.slnx -c Release --no-build
 ---
 
 ## Documentation
-- [Changelog](CHANGELOG.md)
+- [Documentation Website & Interactive Demo](https://kevinap29.github.io/vaultra/)
+- [Changelog](CHANGELOG.md) ([Web Changelog](https://kevinap29.github.io/vaultra/changelog/))
 - [Step-by-Step Installation Guide (EN)](docs/INSTALLATION.md) · [Panduan Instalasi (ID)](docs/INSTALLATION.id.md)
 - [README Bahasa Indonesia](README.id.md)
 - [Provider & Plugin Configuration Guide](docs/PROVIDERS.md)
@@ -180,6 +202,7 @@ dotnet test VaultraMcp.slnx -c Release --no-build
 - [Contributing Guide](CONTRIBUTING.md)
 - [Repository Guidelines (`AGENTS.md`)](AGENTS.md)
 
-## License
+## Support & License
 
 Released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution details.
+If Vaultra MCP saves you time, you can support ongoing development on [Ko-fi](https://ko-fi.com/kevinap29) or [Trakteer](https://trakteer.id/kevinap29).

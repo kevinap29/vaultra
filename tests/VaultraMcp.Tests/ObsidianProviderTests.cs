@@ -60,7 +60,7 @@ public sealed class ObsidianProviderTests
             Assert.True(health.IsHealthy);
             Assert.Contains("WAL", health.Message, StringComparison.OrdinalIgnoreCase);
 
-            var id = UuidV5Helper.ComputeMemoryPointId("decision", "vaultra-mcp", ".", "Obsidian primary note", "obsidian-sot");
+            var id = UuidV5Helper.ComputeMemoryPointId("decision", "vaultra", ".", "Obsidian primary note", "obsidian-sot");
             var initialVec = await fakeEmbed.EmbedAsync("Markdown vault source of truth with wikilinks", EmbeddingPurpose.Document);
 
             await store.UpsertAsync(
@@ -71,7 +71,7 @@ public sealed class ObsidianProviderTests
                     Score: null,
                     Document: "Markdown vault source of truth with wikilinks.",
                     Category: "decision",
-                    RepoName: "vaultra-mcp",
+                    RepoName: "vaultra",
                     Subdir: ".",
                     Tags: ["obsidian", "markdown"],
                     TopicKey: "obsidian-sot",

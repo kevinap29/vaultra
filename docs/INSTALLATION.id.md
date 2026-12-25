@@ -6,9 +6,26 @@ Panduan ini membahas instalasi, konfigurasi awal, dan cara menyambungkan **Vault
 
 ---
 
-## Opsi 1 — Prebuilt Binary (Paling Cepat untuk Lokal)
+## Opsi 1 — One-Liner CLI Installer & Prebuilt Binary (Paling Cepat untuk Lokal)
 
 Tidak butuh `.NET SDK` atau `Node.js`.
+
+### Disarankan: One-Liner Installer (Auto Verifikasi SHA-256 + `PATH`)
+
+- **Windows (PowerShell):**
+  ```powershell
+  irm https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.ps1 | iex
+  ```
+  Memasang `vaultra.exe` + `db\migrations\*.sql` ke `%LOCALAPPDATA%\Vaultra\bin` dan menambahkannya ke User `PATH`.
+- **macOS / Linux:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.sh | bash
+  ```
+  Memasang `vaultra` + `db/migrations/*.sql` ke `~/.local/share/vaultra/bin` beserta wrapper `exec` di `~/.local/bin/vaultra`.
+
+> **Self-Update Kapan Saja:** Jalankan `vaultra update --check` atau `vaultra update` (terverifikasi SHA-256 terhadap `SHA256SUMS.txt`).
+
+### Unduh Manual (Offline / Air-Gapped)
 
 1. **Unduh** arsip binary sesuai OS kamu dari **GitHub Releases** (`linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64`) beserta `SHA256SUMS.txt`.
 2. **Verifikasi checksum SHA-256 (disarankan):**
@@ -18,37 +35,37 @@ Tidak butuh `.NET SDK` atau `Node.js`.
      ```
    - Windows PowerShell:
      ```powershell
-     Get-FileHash .\vaultra-mcp-win-x64.zip -Algorithm SHA256
+     Get-FileHash .\vaultra-v1.0.0-win-x64.zip -Algorithm SHA256
      ```
-3. **Ekstrak** arsip dan masukkan foldernya ke `PATH` (pastikan folder `db/migrations/` tetap berdampingan dengan binary `vaultra-mcp`).
+3. **Ekstrak** arsip dan masukkan foldernya ke `PATH` (pastikan folder `db/migrations/` tetap berdampingan dengan binary `vaultra`).
 4. **Buat konfigurasi starter (`vaultra.json`):**
    ```bash
    # Default tanpa dependensi (SQLite + FTS5 langsung jalan):
-   vaultra-mcp init --provider sqlite --embedding none
+   vaultra init --provider sqlite --embedding none
 
    # Atau SQLite + ONNX lokal offline (semantic + hybrid RRF):
-   vaultra-mcp init --provider sqlite --embedding onnx --force
-   vaultra-mcp download-model --preset bge-small-en-v1.5
+   vaultra init --provider sqlite --embedding onnx --force
+   vaultra download-model --preset bge-small-en-v1.5
 
    # Atau Obsidian Vault sebagai Primary Store:
-   vaultra-mcp init --provider obsidian --embedding onnx --force
+   vaultra init --provider obsidian --embedding onnx --force
    ```
 5. **Buat hash Owner Passphrase** *(untuk login ke Operator Dashboard HTTP)*:
    ```bash
    # Prompt interaktif bermasker (disarankan — tidak masuk shell history):
-   vaultra-mcp hash-passphrase
+   vaultra hash-passphrase
 
    # Atau pipe via stdin untuk skrip/otomasi:
-   printf '%s' "$OWNER_PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
+   printf '%s' "$OWNER_PASSPHRASE" | vaultra hash-passphrase --stdin
    ```
    Salin hasil hash ke `Vaultra.Auth.OwnerPassphraseHash` di `vaultra.json` (atau env `Vaultra__Auth__OwnerPassphraseHash`).
 6. **Cek diagnostik:**
    ```bash
-   vaultra-mcp doctor --config vaultra.json
+   vaultra doctor --config vaultra.json
    ```
 7. **Jalankan:**
-   - HTTP + Dashboard (`http://127.0.0.1:8100/dashboard`): `vaultra-mcp --config vaultra.json`
-   - Mode lokal `--stdio`: `vaultra-mcp --stdio --config vaultra.json`
+   - HTTP + Dashboard (`http://127.0.0.1:8100/dashboard`): `vaultra --config vaultra.json`
+   - Mode lokal `--stdio`: `vaultra --stdio --config vaultra.json`
 
 ---
 
@@ -88,8 +105,8 @@ Buka `http://127.0.0.1:8100/dashboard` dan login memakai passphrase kamu.
 
 ### Kenapa `:latest` Dipakai di Profil Opsional Ollama & Snippet Starter?
 - `deploy/docker-compose.yml` memakai `ollama/ollama:latest` pada profil lokal `ollama` supaya developer langsung mendapat dukungan model embedding baru tanpa harus rutin mengedit compose file.
-- Tab **Providers & Setup → Docker Compose** di Dashboard menampilkan `ghcr.io/kevinap29/vaultra-mcp:latest` sebagai snippet starter agar pengguna baru mudah langsung mencoba rilis terbaru.
-- **Praktik terbaik produksi:** Selalu ganti `:latest` dengan tag semver permanen atau digest (mis. `ghcr.io/kevinap29/vaultra-mcp:1.0.0`, `qdrant/qdrant:v1.21.0`, atau `ollama/ollama:<versi-spesifik>`) agar deployment selalu konsisten dan reproducible.
+- Tab **Providers & Setup → Docker Compose** di Dashboard menampilkan `ghcr.io/kevinap29/vaultra:latest` sebagai snippet starter agar pengguna baru mudah langsung mencoba rilis terbaru.
+- **Praktik terbaik produksi:** Selalu ganti `:latest` dengan tag semver permanen atau digest (mis. `ghcr.io/kevinap29/vaultra:1.0.0`, `qdrant/qdrant:v1.21.0`, atau `ollama/ollama:<versi-spesifik>`) agar deployment selalu konsisten dan reproducible.
 
 ---
 
@@ -102,8 +119,8 @@ Buka `http://127.0.0.1:8100/dashboard` dan login memakai passphrase kamu.
 ### Langkah-Langkah
 ```powershell
 # 1. Clone repo
-git clone https://github.com/kevinap29/vaultra-mcp.git
-cd vaultra-mcp
+git clone https://github.com/kevinap29/vaultra.git
+cd vaultra
 
 # 2. Build static SvelteKit Operator Dashboard -> src/VaultraMcp.Server/wwwroot/
 npm --prefix frontend ci
@@ -133,16 +150,16 @@ Dioptimalkan untuk VPS Linux Ubuntu RAM 2 GB dengan batas glibc arena dan cgroup
    ```
 2. **Siapkan direktori runtime:**
    ```bash
-   mkdir -p ~/vaultra-mcp/current ~/vaultra-mcp/shared/data ~/vaultra-mcp/shared/models
-   chmod 700 ~/vaultra-mcp/shared/data
+   mkdir -p ~/vaultra/current ~/vaultra/shared/data ~/vaultra/shared/models
+   chmod 700 ~/vaultra/shared/data
    ```
-3. **Salin hasil publish `vaultra-mcp`** ke `~/vaultra-mcp/current/` (beserta `wwwroot/` dan `db/migrations/`).
+3. **Salin hasil publish `vaultra`** ke `~/vaultra/current/` (beserta `wwwroot/` dan `db/migrations/`).
 4. **(Opsional) Unduh model ONNX terverifikasi SHA-256:**
    ```bash
    chmod +x deploy/scripts/download-onnx-model.sh
-   ./deploy/scripts/download-onnx-model.sh ~/vaultra-mcp/shared/models/bge-small-en-v1.5-onnx-q
+   ./deploy/scripts/download-onnx-model.sh ~/vaultra/shared/models/bge-small-en-v1.5-onnx-q
    ```
-5. **Buat `~/vaultra-mcp/shared/.env`** dari `deploy/env.example` (`chmod 600`):
+5. **Buat `~/vaultra/shared/.env`** dari `deploy/env.example` (`chmod 600`):
    - Isi `AllowedHosts=memory.domainkamu.com;127.0.0.1;localhost`
    - Isi `Vaultra__PublicBaseUrl=https://memory.domainkamu.com`
    - Set `Vaultra__TrustProxyHeaders=true` (dan `Vaultra__TrustCloudflareHeaders=true` **hanya** jika berada di belakang Cloudflare Tunnel)
@@ -150,9 +167,9 @@ Dioptimalkan untuk VPS Linux Ubuntu RAM 2 GB dengan batas glibc arena dan cgroup
 6. **Pasang & jalankan unit `systemd --user`:**
    ```bash
    mkdir -p ~/.config/systemd/user
-   cp deploy/systemd/vaultra-mcp.service ~/.config/systemd/user/vaultra-mcp.service
+   cp deploy/systemd/vaultra.service ~/.config/systemd/user/vaultra.service
    systemctl --user daemon-reload
-   systemctl --user enable --now vaultra-mcp.service
+   systemctl --user enable --now vaultra.service
    curl -fsS http://127.0.0.1:8100/healthz
    ```
 7. **Arahkan reverse proxy (Cloudflare Tunnel / Caddy / Nginx)** ke `http://127.0.0.1:8100`.
@@ -167,7 +184,7 @@ Tambahkan ke `claude_desktop_config.json`:
 {
   "mcpServers": {
     "vaultra": {
-      "command": "vaultra-mcp",
+      "command": "vaultra",
       "args": ["--stdio", "--config", "/path/absolut/ke/vaultra.json"]
     }
   }

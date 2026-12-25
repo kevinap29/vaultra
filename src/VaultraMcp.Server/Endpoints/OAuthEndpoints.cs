@@ -209,7 +209,7 @@ public static class OAuthEndpoints
             {
                 if (result.StatusCode == StatusCodes.Status401Unauthorized)
                 {
-                    context.Response.Headers["WWW-Authenticate"] = "Basic realm=\"vaultra-mcp\"";
+                    context.Response.Headers["WWW-Authenticate"] = "Basic realm=\"vaultra\"";
                 }
 
                 return Results.Json(
@@ -273,7 +273,7 @@ public static class OAuthEndpoints
             {
                 if (result.StatusCode == StatusCodes.Status401Unauthorized)
                 {
-                    context.Response.Headers["WWW-Authenticate"] = "Basic realm=\"vaultra-mcp\"";
+                    context.Response.Headers["WWW-Authenticate"] = "Basic realm=\"vaultra\"";
                 }
 
                 return Results.Json(

@@ -63,7 +63,7 @@ jobs:
             VERSION="0.0.0-dev"
           fi
           OUT_DIR="publish/${RID}"
-          ARCHIVE_NAME="vaultra-mcp-${REF_NAME}-${RID}.${EXT}"
+          ARCHIVE_NAME="vaultra-${REF_NAME}-${RID}.${EXT}"
 
           dotnet publish src/VaultraMcp.Server/VaultraMcp.Server.csproj \
             -c Release \
@@ -87,7 +87,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-${{ matrix.rid }}
-          path: dist/vaultra-mcp-*
+          path: dist/vaultra-*
           retention-days: 7
 
   publish-release:
@@ -108,7 +108,7 @@ jobs:
       - name: Generate SHA256SUMS.txt
         working-directory: dist
         run: |
-          sha256sum vaultra-mcp-* > SHA256SUMS.txt
+          sha256sum vaultra-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish GitHub Release

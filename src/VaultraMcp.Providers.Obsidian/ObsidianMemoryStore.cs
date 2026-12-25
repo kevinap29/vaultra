@@ -1093,9 +1093,10 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
             Directory.CreateDirectory(memoryRoot);
 
             SqlScriptRunner.EnsureSqliteDirectoryExists(_obsidianOptions.SidecarIndexPath);
-            await SqlScriptRunner.ExecuteEmbeddedScriptAsync(
+            await SqlScriptRunner.ExecuteSchemaScriptAsync(
                 typeof(ObsidianSidecarSchema).Assembly,
                 ObsidianSidecarSchema.EmbeddedSqlResourceName,
+                ObsidianSidecarSchema.MigrationFileName,
                 _sidecarConnectionString,
                 ct).ConfigureAwait(false);
 

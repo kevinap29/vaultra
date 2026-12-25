@@ -9,6 +9,8 @@
 - **Optional Mirror (`IMemoryMirror`):** `obsidian` Mode B one-way `.md` projection sharing `MarkdownMemoryCodec`.
 - **Pluggable Embeddings (`IEmbeddingProvider` w/ `EmbeddingPurpose`):** `onnx` (`bge-small-en-v1.5` INT8, CLS index 0 + L2 norm, `EnableCpuMemArena=false`, `EnableMemoryPattern=false`, `SemaphoreSlim(1,1)`, Linux `libc!malloc_trim(0)`), `ollama`, `openai` (OpenAI-compatible), `gemini` (`embedContent`), `none` (FTS-only).
 - **Frontend:** `frontend/` SvelteKit 3.7+ / Svelte 5.63+ / Tailwind CSS v4 (`@sveltejs/adapter-static` -> `src/VaultraMcp.Server/wwwroot/`, config in `vite.config.ts`, `#lib/*` subpath imports) + SSE `/admin/api/events`. Brand: **Vaultra MCP** (`Constellation V` V3 logo, Obsidian Zinc + Indigo + Amber).
+- **Docs Website:** `website/` isolated SvelteKit 3.7+ / Vite 8 / Svelte 5.63+ / Tailwind CSS v4 static bilingual EN/ID docs & changelog site deployed to GitHub Pages (`https://kevinap29.github.io/vaultra`).
+- **CLI & Installers:** Binary `vaultra` (`<AssemblyName>vaultra</AssemblyName>`, `vaultra update` self-updater) + SHA-256 verified one-liner installers `scripts/install.{ps1,sh}` (`kevinap29/vaultra`).
 
 ## Security & OAuth 2.1 Invariants
 - Built-in OAuth 2.1 Authorization Code + PKCE (`S256`) + Static Bearer PAT (`vlt_live_*`, configurable `AcceptedPatPrefixes` e.g. `cmm_live_*`).
@@ -22,6 +24,8 @@
 ```powershell
 npm --prefix frontend run check
 npm --prefix frontend run build
+npm --prefix website run check
+npm --prefix website run build
 dotnet build VaultraMcp.slnx
 dotnet test VaultraMcp.slnx --no-build
 ```

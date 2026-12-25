@@ -125,7 +125,7 @@ public sealed class CoreSlicesAndMcpToolsTests
             var storeRes = await tools.MemoryStoreAsync(
                 content: "Vaultra MCP supports local stdio and remote Streamable HTTP transports.",
                 category: "decision",
-                repo_name: "vaultra-mcp",
+                repo_name: "vaultra",
                 subdir: ".",
                 tags: ["mcp", "stdio"],
                 topic_key: "dual-transport",

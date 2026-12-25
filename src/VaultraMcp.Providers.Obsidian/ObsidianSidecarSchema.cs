@@ -7,4 +7,5 @@ namespace VaultraMcp.Providers.Obsidian;
 public static class ObsidianSidecarSchema
 {
     public const string EmbeddedSqlResourceName = "VaultraMcp.Providers.Obsidian.Sql.003_init_obsidian_sidecar.sql";
+    public const string MigrationFileName = "003_init_obsidian_sidecar.sql";
 }

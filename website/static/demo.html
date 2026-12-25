@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaultra MCP — Pluggable Local-First Memory Vault Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              canvas: '#09090b',
+              sidebar: '#111114',
+              surface: '#18181b',
+              elevated: '#27272a',
+            },
+            vaultra: {
+              indigo: '#6366f1',
+              soft: '#818cf8',
+              amber: '#f59e0b',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 9999px;
+    }
+    html:not(.dark) ::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-pulse-soft {
+      animation: pulse-soft 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-once {
+      animation: spin-slow 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#fafafa] text-zinc-900 dark:bg-[#09090b] dark:text-[#f4f4f5] font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 transition-colors duration-150 overflow-hidden">
+
+  <!-- Locked 100vh Operator Console Shell -->
+  <div id="app-shell" class="h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- 1. TOP HEADER (48px) -->
+    <header class="h-12 shrink-0 px-3 sm:px-4 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur border-b border-zinc-200 dark:border-[#27272a] flex items-center justify-between gap-2 z-30">
+      <!-- Left: Mobile nav toggle + Active Brand Logo + Wordmark + Stack Quick Preset -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-mobile-sidebar" type="button" aria-label="Toggle navigation sidebar" class="lg:hidden p-1.5 rounded-lg border border-zinc-200 dark:border-[#27272a] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#18181b] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <button id="btn-header-brand" type="button" aria-label="Open Brand and Logo Studio" class="flex items-center gap-2 group focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-lg px-1 py-0.5">
+          <span id="header-logo-slot" class="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center shrink-0 group-hover:border-indigo-400 transition-colors"></span>
+          <span class="flex items-baseline gap-1.5 min-w-0">
+            <span class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 truncate">Vaultra MCP</span>
+            <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20" title="Running server version">v1.0.0</span>
+          </span>
+        </button>
+
+        <!-- Active Stack Preset Simulator -->
+        <div class="hidden md:flex items-center gap-1 ml-1 pl-2.5 border-l border-zinc-200 dark:border-[#27272a]" role="group" aria-label="Simulate Active Storage Preset">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mr-1">Stack</span>
+          <button type="button" data-preset-btn="sqlite" class="preset-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">SQLite</button>
+          <button type="button" data-preset-btn="qdrant" class="preset-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">Qdrant Compat</button>
+          <button type="button" data-preset-btn="obsidian" class="preset-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">Obsidian Vault</button>
+        </div>
+      </div>
+
+      <!-- Right: Quick Logo Pills (V1 | V2 | V3) + Brand Studio + UX State Switcher + Login Gate + Theme + SSE -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Quick Logo Variant Pills -->
+        <div class="hidden xl:flex items-center gap-0.5 p-0.5 rounded-lg bg-zinc-100 dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a]" role="group" aria-label="Quick Constellation V Logo Variant Switcher">
+          <span class="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 px-1.5">Logo</span>
+          <button type="button" data-logo-pill="V1" class="logo-pill-btn px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">V1</button>
+          <button type="button" data-logo-pill="V2" class="logo-pill-btn px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">V2</button>
+          <button type="button" data-logo-pill="V3" class="logo-pill-btn px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">V3</button>
+        </div>
+
+        <button id="btn-brand-studio" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+          </svg>
+          <span class="hidden sm:inline">Brand &amp; Logo</span>
+        </button>
+
+        <!-- UX State Preview Toggle -->
+        <div class="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg bg-zinc-100 dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a]" role="group" aria-label="Preview UI State">
+          <button type="button" data-ui-state="normal" class="ui-state-btn px-2 py-0.5 text-[11px] font-medium rounded transition-colors">Live</button>
+          <button type="button" data-ui-state="loading" class="ui-state-btn px-2 py-0.5 text-[11px] font-medium rounded transition-colors">Load</button>
+          <button type="button" data-ui-state="empty" class="ui-state-btn px-2 py-0.5 text-[11px] font-medium rounded transition-colors">Empty</button>
+          <button type="button" data-ui-state="error" class="ui-state-btn px-2 py-0.5 text-[11px] font-medium rounded transition-colors">Error</button>
+        </div>
+
+        <button id="btn-login-gate-preview" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] bg-zinc-50 dark:bg-[#18181b] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#27272a] transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span class="hidden md:inline">Login Gate</span>
+        </button>
+
+        <button id="btn-theme-toggle" type="button" aria-label="Toggle dark or light theme" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] bg-zinc-50 dark:bg-[#18181b] text-zinc-700 dark:text-[#f4f4f5] hover:bg-zinc-100 dark:hover:bg-[#27272a] transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <span id="theme-icon-slot" class="flex items-center"></span>
+          <span id="theme-label" class="hidden sm:inline">Dark</span>
+        </button>
+
+        <div id="header-sse-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-[11px] font-mono">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-soft"></span>
+          <span>Live</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. PERSISTENT OAUTH 2.1 CONSENT BANNER -->
+    <div id="oauth-consent-banner" role="status" class="shrink-0 px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse-soft shrink-0"></span>
+        <span class="font-semibold text-amber-800 dark:text-amber-300 shrink-0">OAuth 2.1 Consent Pending:</span>
+        <span id="banner-consent-text" class="font-mono text-amber-900 dark:text-amber-200 truncate">Gemini Web Custom Connector · scope mcp:tools · PKCE S256</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-banner-approve" type="button" class="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400">Approve</button>
+        <button id="btn-banner-deny" type="button" class="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-rose-400">Deny</button>
+        <button id="btn-banner-details" type="button" class="px-2 py-0.5 rounded text-[11px] font-medium text-amber-800 dark:text-amber-200 hover:underline focus:outline-none focus:ring-2 focus:ring-amber-400">Details</button>
+        <button id="btn-banner-dismiss" type="button" aria-label="Dismiss consent banner" class="p-0.5 rounded text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. MAIN WORKSPACE SHELL -->
+    <div class="flex-1 flex min-h-0 overflow-hidden relative">
+      <!-- Mobile sidebar backdrop -->
+      <button id="mobile-sidebar-backdrop" type="button" aria-label="Close navigation sidebar" class="hidden fixed inset-0 top-12 bg-black/50 z-30 lg:hidden cursor-default"></button>
+
+      <!-- Left Sidebar (224px / w-56) -->
+      <aside id="left-sidebar" class="fixed lg:static inset-y-0 top-12 lg:top-0 left-0 z-40 w-56 shrink-0 bg-white dark:bg-[#111114] border-r border-zinc-200 dark:border-[#27272a] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-150">
+        <div class="flex-1 overflow-y-auto p-2.5 space-y-4">
+          <nav aria-label="Main Navigation" class="space-y-1">
+            <p class="px-2.5 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Operator Console</p>
+            <button type="button" data-nav-tab="overview" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"></button>
+            <button type="button" data-nav-tab="explorer" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"></button>
+            <button type="button" data-nav-tab="providers" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"></button>
+            <button type="button" data-nav-tab="auth" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"></button>
+            <button type="button" data-nav-tab="audit" class="nav-tab-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"></button>
+          </nav>
+
+          <!-- Mobile Preset & State quick panel inside drawer -->
+          <div class="lg:hidden px-1 pt-2 border-t border-zinc-200 dark:border-[#27272a] space-y-2">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">Stack Preset</p>
+            <div class="grid grid-cols-1 gap-1">
+              <button type="button" data-preset-btn="sqlite" class="preset-btn px-2 py-1 rounded text-[11px] font-mono text-left border">SQLite Local-First</button>
+              <button type="button" data-preset-btn="qdrant" class="preset-btn px-2 py-1 rounded text-[11px] font-mono text-left border">Qdrant Compat</button>
+              <button type="button" data-preset-btn="obsidian" class="preset-btn px-2 py-1 rounded text-[11px] font-mono text-left border">Obsidian Vault SoT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Footer: Transport + Mirror + Quick Store CTA -->
+        <div class="p-3 border-t border-zinc-200 dark:border-[#27272a] space-y-2.5 bg-zinc-50/70 dark:bg-[#09090b]/50">
+          <div class="p-2.5 rounded-lg bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Transport</span>
+              <span class="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>Dual</span>
+              </span>
+            </div>
+            <p class="text-[11px] font-mono text-zinc-700 dark:text-zinc-200 truncate">HTTP :8100 · --stdio ready</p>
+            <div class="pt-1 border-t border-zinc-100 dark:border-[#27272a] flex items-center justify-between gap-1">
+              <span class="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">Obsidian Mirror</span>
+              <span id="sidebar-mirror-pill" class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/25">Synced</span>
+            </div>
+          </div>
+
+          <button id="btn-sidebar-store" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14"></path><path d="M5 12h14"></path>
+            </svg>
+            <span>Store Memory</span>
+            <kbd class="ml-1 px-1 py-0.2 rounded text-[10px] font-mono bg-indigo-700/80 text-indigo-100">N</kbd>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Viewport -->
+      <main id="main-viewport" class="flex-1 min-w-0 min-h-0 p-4 sm:p-5 overflow-y-auto bg-[#fafafa] dark:bg-[#09090b]">
+        <div id="main-container" class="max-w-[1440px] w-full mx-auto"></div>
+      </main>
+    </div>
+
+    <!-- 4. COMPACT BOTTOM STATUS BAR (28px) -->
+    <footer class="h-7 shrink-0 px-3 sm:px-4 border-t border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#09090b] flex items-center justify-between gap-3 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
+      <div id="status-bar-left" class="flex items-center gap-2 min-w-0 truncate"></div>
+      <div class="flex items-center gap-3 shrink-0">
+        <span class="hidden md:inline text-zinc-400 dark:text-zinc-500">/ Search · N Store · Esc Close</span>
+        <span id="status-bar-sse" class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>SSE: Connected</span>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL ROOT (Store Memory / Brand & Logo Studio) -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-card" class="w-full max-w-lg rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 dark:border-[#27272a]">
+        <div class="min-w-0">
+          <p id="modal-subtitle" class="text-[10px] font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hidden"></p>
+          <h3 id="modal-title" class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 truncate">Modal</h3>
+        </div>
+        <button id="btn-close-modal" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#27272a] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+      <div id="modal-footer" class="px-5 py-3 border-t border-zinc-200 dark:border-[#27272a] bg-zinc-50 dark:bg-[#09090b]/60 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- LOGIN GATE OVERLAY PREVIEW -->
+  <div id="login-gate-overlay" class="hidden fixed inset-0 z-[55] flex items-center justify-center p-4 bg-[#fafafa]/95 dark:bg-[#09090b]/95 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] shadow-2xl p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="login-logo-slot" class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center shrink-0"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Vaultra MCP</h2>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">v1.0.0</span>
+            </div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Pluggable, Local-First Memory Vault for AI Agents.</p>
+          </div>
+        </div>
+        <button id="btn-login-theme" type="button" aria-label="Toggle theme on login screen" class="p-2 rounded-lg border border-zinc-200 dark:border-[#27272a] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#27272a] focus:outline-none focus:ring-2 focus:ring-indigo-500"></button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-xs space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500 dark:text-zinc-400">Active Logo Variant</span>
+          <span id="login-logo-name" class="font-mono text-indigo-600 dark:text-indigo-300 font-medium">V3 · Minimal Monolith</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500 dark:text-zinc-400">Server Version</span>
+          <span class="font-mono text-zinc-700 dark:text-zinc-300">v1.0.0</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500 dark:text-zinc-400">Transport Binding</span>
+          <span class="font-mono text-zinc-700 dark:text-zinc-300">127.0.0.1:8100 (HTTPS Tunnel)</span>
+        </div>
+      </div>
+
+      <form id="login-gate-form" class="space-y-4">
+        <div>
+          <label for="login-passphrase" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Owner Passphrase</label>
+          <input id="login-passphrase" type="password" value="vaultra-local-operator-key" placeholder="Enter operator passphrase..." class="w-full px-3 py-2 rounded-lg text-sm font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-300 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="login-error-msg" class="hidden text-xs text-rose-500 mt-1.5">Passphrase must be at least 6 characters.</p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btn-close-login-gate" type="button" class="px-3 py-2 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#27272a] focus:outline-none focus:ring-2 focus:ring-indigo-500">Exit Preview</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 focus:outline-none focus:ring-2 focus:ring-indigo-400">Unlock Vault Console</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-10 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =======================================================================
+      // 1. Safe DOM Helpers (Zero dynamic HTML string injection)
+      // =======================================================================
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function el(tag, attrs = {}, children = []) {
+        const node = document.createElement(tag);
+        for (const [key, val] of Object.entries(attrs)) {
+          if (val === undefined || val === null) continue;
+          if (key === 'className') {
+            node.className = val;
+          } else if (key === 'textContent') {
+            node.textContent = val;
+          } else if (key === 'dataset' && typeof val === 'object') {
+            for (const [dk, dv] of Object.entries(val)) {
+              node.dataset[dk] = String(dv);
+            }
+          } else if (key.startsWith('on') && typeof val === 'function') {
+            node.addEventListener(key.slice(2).toLowerCase(), val);
+          } else if (typeof val === 'boolean') {
+            if (val) node.setAttribute(key, '');
+          } else {
+            node.setAttribute(key, String(val));
+          }
+        }
+        const list = Array.isArray(children) ? children : [children];
+        for (const child of list) {
+          if (child === null || child === undefined || child === false) continue;
+          if (typeof child === 'string' || typeof child === 'number') {
+            node.appendChild(document.createTextNode(String(child)));
+          } else {
+            node.appendChild(child);
+          }
+        }
+        return node;
+      }
+
+      function svgEl(tag, attrs = {}, children = []) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [key, val] of Object.entries(attrs)) {
+          if (val !== undefined && val !== null) {
+            node.setAttribute(key, String(val));
+          }
+        }
+        const list = Array.isArray(children) ? children : [children];
+        for (const child of list) {
+          if (child) node.appendChild(child);
+        }
+        return node;
+      }
+
+      function createIcon(paths, className = 'w-4 h-4') {
+        const children = paths.map((p) => svgEl(p.tag || 'path', p));
+        return svgEl('svg', {
+          class: className,
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '2',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          'aria-hidden': 'true'
+        }, children);
+      }
+
+      const ICONS = {
+        overview: [{ tag: 'rect', width: '7', height: '9', x: '3', y: '3', rx: '1' }, { tag: 'rect', width: '7', height: '5', x: '14', y: '3', rx: '1' }, { tag: 'rect', width: '7', height: '9', x: '14', y: '12', rx: '1' }, { tag: 'rect', width: '7', height: '5', x: '3', y: '16', rx: '1' }],
+        explorer: [{ tag: 'circle', cx: '11', cy: '11', r: '8' }, { d: 'm21 21-4.3-4.3' }],
+        providers: [{ d: 'M12 2v6' }, { d: 'M12 18v4' }, { d: 'm4.93 4.93 4.24 4.24' }, { d: 'm14.83 14.83 4.24 4.24' }, { d: 'M2 12h6' }, { d: 'M16 12h6' }, { d: 'm4.93 19.07 4.24-4.24' }, { d: 'm14.83 9.17 4.24-4.24' }, { tag: 'circle', cx: '12', cy: '12', r: '3' }],
+        auth: [{ d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10' }, { d: 'm9 12 2 2 4-4' }],
+        audit: [{ d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }, { d: 'M14 2v6h6' }, { d: 'M16 13H8' }, { d: 'M16 17H8' }, { d: 'M10 9H8' }],
+        sun: [{ tag: 'circle', cx: '12', cy: '12', r: '4' }, { d: 'M12 2v2' }, { d: 'M12 20v2' }, { d: 'm4.93 4.93 1.41 1.41' }, { d: 'm17.66 17.66 1.41 1.41' }, { d: 'M2 12h2' }, { d: 'M20 12h2' }, { d: 'm6.34 17.66-1.41 1.41' }, { d: 'm19.07 4.93-1.41 1.41' }],
+        moon: [{ d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
+        copy: [{ tag: 'rect', width: '14', height: '14', x: '8', y: '8', rx: '2', ry: '2' }, { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }],
+        refresh: [{ d: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' }, { d: 'M21 3v5h-5' }],
+        alert: [{ d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z' }, { d: 'M12 9v4' }, { d: 'M12 17h.01' }],
+        plus: [{ d: 'M12 5v14' }, { d: 'M5 12h14' }],
+        trash: [{ d: 'M3 6h18' }, { d: 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6' }, { d: 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2' }],
+        edit: [{ d: 'M12 20h9' }, { d: 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z' }],
+        download: [{ d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { d: 'm7 10 5 5 5-5' }, { d: 'M12 15V3' }],
+        chevronDown: [{ d: 'm6 9 6 6 6-6' }]
+      };
+
+      // =======================================================================
+      // 2. Constellation V Logo Studio (3 Refined V Geometries: V1, V2, V3)
+      // =======================================================================
+      const LOGO_CONCEPTS = {
+        V1: {
+          id: 'V1',
+          name: 'Constellation V — Classic Apex',
+          badge: 'Recommended',
+          tagline: 'Rounded squircle badge with a crisp 5-node geometric V, subtle constellation chord, and an Archival Amber apex anchor.',
+          rationale: 'Balanced symmetry and ultra-clean node spacing make V1 legible down to 16px favicons while feeling distinctly graph-native at 64px.'
+        },
+        V2: {
+          id: 'V2',
+          name: 'Constellation V — Orbital Vault',
+          badge: 'Vault + Graph',
+          tagline: 'Rounded squircle framing a 3-node V chevron bridged by an upper constellation arc with a central Amber memory spark.',
+          rationale: 'Connects the upper vault horizon arc to the V chevron, visually evoking an enclosed local-first memory vault with live retrieval.'
+        },
+        V3: {
+          id: 'V3',
+          name: 'Constellation V — Minimal Monolith',
+          badge: '16px Crisp',
+          tagline: 'Bold minimalist geometric V with ringed graph endpoints and a sharp Archival Amber diamond apex.',
+          rationale: 'Heavier stroke weight and diamond apex maximize contrast in monochrome dark/light themes, status trays, and mobile launchers.'
+        }
+      };
+
+      function buildLogoSvg(variantId, sizePx = 24, colorMode = 'color') {
+        const primary = colorMode === 'mono-dark' ? '#f4f4f5' : colorMode === 'mono-light' ? '#18181b' : '#6366f1';
+        const soft = colorMode === 'mono-dark' ? '#d4d4d8' : colorMode === 'mono-light' ? '#3f3f46' : '#818cf8';
+        const amber = colorMode === 'color' ? '#f59e0b' : primary;
+        const squircleFillOpacity = colorMode === 'color' ? '0.12' : '0.08';
+
+        if (variantId === 'V1') {
+          // V1 (Default): Constellation V — Classic Apex (5-node V + subtle upper chord + Amber bottom apex)
+          return svgEl('svg', {
+            width: sizePx,
+            height: sizePx,
+            viewBox: '0 0 32 32',
+            fill: 'none',
+            'aria-hidden': 'true'
+          }, [
+            svgEl('rect', {
+              x: '2.5',
+              y: '2.5',
+              width: '27',
+              height: '27',
+              rx: '7.5',
+              fill: primary,
+              'fill-opacity': squircleFillOpacity,
+              stroke: primary,
+              'stroke-width': '1.75'
+            }),
+            // Subtle dashed constellation chord connecting upper/mid nodes
+            svgEl('path', {
+              d: 'M8.5 9.5L23.5 9.5',
+              stroke: soft,
+              'stroke-width': '1.1',
+              'stroke-opacity': '0.45',
+              'stroke-dasharray': '2 2',
+              'stroke-linecap': 'round'
+            }),
+            // Main 5-node V arms
+            svgEl('path', {
+              d: 'M8.5 9.5L12.25 16.5L16 23.5L19.75 16.5L23.5 9.5',
+              stroke: soft,
+              'stroke-width': '2.2',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round'
+            }),
+            // 2 upper Indigo nodes
+            svgEl('circle', { cx: '8.5', cy: '9.5', r: '2.1', fill: soft }),
+            svgEl('circle', { cx: '23.5', cy: '9.5', r: '2.1', fill: soft }),
+            // 2 mid-arm Indigo nodes
+            svgEl('circle', { cx: '12.25', cy: '16.5', r: '1.65', fill: primary }),
+            svgEl('circle', { cx: '19.75', cy: '16.5', r: '1.65', fill: primary }),
+            // 1 luminous Archival Amber apex anchor node
+            svgEl('circle', { cx: '16', cy: '23.5', r: '2.55', fill: amber })
+          ]);
+        }
+
+        if (variantId === 'V2') {
+          // V2: Constellation V — Orbital Vault (3-node V chevron + upper constellation arc + central Amber spark)
+          return svgEl('svg', {
+            width: sizePx,
+            height: sizePx,
+            viewBox: '0 0 32 32',
+            fill: 'none',
+            'aria-hidden': 'true'
+          }, [
+            svgEl('rect', {
+              x: '2.5',
+              y: '2.5',
+              width: '27',
+              height: '27',
+              rx: '7.5',
+              fill: primary,
+              'fill-opacity': squircleFillOpacity,
+              stroke: primary,
+              'stroke-width': '1.75'
+            }),
+            // Upper constellation arc bridging left & right peaks
+            svgEl('path', {
+              d: 'M8.5 10.5C11.2 7.2 20.8 7.2 23.5 10.5',
+              stroke: soft,
+              'stroke-width': '1.4',
+              'stroke-opacity': '0.6',
+              'stroke-linecap': 'round'
+            }),
+            // V chevron
+            svgEl('path', {
+              d: 'M8.5 10.5L16 23.5L23.5 10.5',
+              stroke: soft,
+              'stroke-width': '2.35',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round'
+            }),
+            // 3 structural chevron nodes
+            svgEl('circle', { cx: '8.5', cy: '10.5', r: '2.1', fill: soft }),
+            svgEl('circle', { cx: '23.5', cy: '10.5', r: '2.1', fill: soft }),
+            svgEl('circle', { cx: '16', cy: '23.5', r: '2.1', fill: primary }),
+            // Central Amber memory spark inside the vault arc
+            svgEl('circle', { cx: '16', cy: '11.5', r: '2.2', fill: amber })
+          ]);
+        }
+
+        // V3: Constellation V — Minimal Monolith (Bold geometric V + ringed endpoints + Amber diamond apex)
+        return svgEl('svg', {
+          width: sizePx,
+          height: sizePx,
+          viewBox: '0 0 32 32',
+          fill: 'none',
+          'aria-hidden': 'true'
+        }, [
+          svgEl('rect', {
+            x: '2.5',
+            y: '2.5',
+            width: '27',
+            height: '27',
+            rx: '7.5',
+            fill: primary,
+            'fill-opacity': squircleFillOpacity,
+            stroke: primary,
+            'stroke-width': '1.9'
+          }),
+          // Bold geometric V arms
+          svgEl('path', {
+            d: 'M8.5 9.5L16 22.8L23.5 9.5',
+            stroke: primary,
+            'stroke-width': '3',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }),
+          // Ringed graph endpoints
+          svgEl('circle', { cx: '8.5', cy: '9.5', r: '2.4', fill: soft, stroke: primary, 'stroke-width': '1.3' }),
+          svgEl('circle', { cx: '23.5', cy: '9.5', r: '2.4', fill: soft, stroke: primary, 'stroke-width': '1.3' }),
+          // Sharp Amber diamond apex
+          svgEl('path', {
+            d: 'M16 19.6L19.1 22.8L16 26L12.9 22.8Z',
+            fill: amber
+          })
+        ]);
+      }
+
+      // =======================================================================
+      // 3. Preset Configurations & Realistic Sample Data (AV/EDR-Safe)
+      // =======================================================================
+      const STACK_PRESETS = {
+        sqlite: {
+          id: 'sqlite',
+          label: 'SQLite Local-First',
+          badgeText: 'SQLite',
+          badgeTone: 'sky',
+          storageName: 'SQLite 3.46 (WAL + FTS5 + sqlite-vec)',
+          embedKey: 'onnx',
+          embedName: 'ONNX Local (all-MiniLM-L6-v2 · 384d)',
+          embedTone: 'emerald',
+          mirrorStatus: 'Synced · 148 notes',
+          capabilities: ['Hybrid RRF', 'FTS5', 'Vector 384d', 'Zero External DB'],
+          latency: '14 ms',
+          ramMb: 118,
+          ramLimitMb: 448,
+          namespaces: [
+            { id: 'default', label: 'default', badge: 'Hybrid RRF', mode: 'full', count: 148 },
+            { id: 'project-notes', label: 'project-notes', badge: 'FTS5 + Vec', mode: 'full', count: 42 },
+            { id: 'scratchpad', label: 'scratchpad', badge: 'Ephemeral', mode: 'browse', count: 19 }
+          ]
+        },
+        qdrant: {
+          id: 'qdrant',
+          label: 'Qdrant Compat Mode',
+          badgeText: 'Qdrant Compat',
+          badgeTone: 'rose',
+          storageName: 'Qdrant v1.12 (:6333 · Legacy Compat)',
+          embedKey: 'ollama',
+          embedName: 'Ollama (nomic-embed-text · 768d)',
+          embedTone: 'amber',
+          mirrorStatus: 'Synced · 148 notes',
+          capabilities: ['Hybrid RRF', 'Vector 768d', 'Legacy Compat', 'Payload Index'],
+          latency: '21 ms',
+          ramMb: 164,
+          ramLimitMb: 448,
+          namespaces: [
+            { id: 'agent_hub_memory', label: 'agent_hub_memory', badge: 'Full · Compat', mode: 'full', count: 148 },
+            { id: 'vps_memory', label: 'vps_memory', badge: 'Browse Only', mode: 'browse', count: 89 }
+          ]
+        },
+        obsidian: {
+          id: 'obsidian',
+          label: 'Obsidian Vault SoT',
+          badgeText: 'Obsidian Vault',
+          badgeTone: 'violet',
+          storageName: 'Obsidian Markdown Primary + SQLite Index',
+          embedKey: 'onnx',
+          embedName: 'ONNX Local (all-MiniLM-L6-v2 · 384d)',
+          embedTone: 'emerald',
+          mirrorStatus: 'Primary SoT · Live Watch',
+          capabilities: ['Markdown SoT', '[[Wikilinks]]', 'FTS5', 'Vector 384d'],
+          latency: '17 ms',
+          ramMb: 126,
+          ramLimitMb: 448,
+          namespaces: [
+            { id: 'Vaultra/Architecture', label: 'Vaultra/Architecture', badge: 'Markdown SoT', mode: 'full', count: 84 },
+            { id: 'Vaultra/Decisions', label: 'Vaultra/Decisions', badge: 'Markdown SoT', mode: 'full', count: 64 }
+          ]
+        }
+      };
+
+      const EMBEDDING_OPTIONS = [
+        { id: 'onnx', name: 'ONNX Local (all-MiniLM-L6-v2)', dims: '384d', speed: '11ms CPU', tone: 'emerald', cost: 'Free · Offline' },
+        { id: 'ollama', name: 'Ollama (nomic-embed-text)', dims: '768d', speed: '19ms Local GPU', tone: 'amber', cost: 'Free · Local Daemon' },
+        { id: 'openai', name: 'OpenAI-Compatible (/v1/embeddings)', dims: '1536d', speed: '85ms HTTPS', tone: 'amber', cost: 'API Metered' },
+        { id: 'gemini', name: 'Gemini Embedding API (text-embedding-004)', dims: '768d', speed: '92ms HTTPS', tone: 'amber', cost: 'API Metered' },
+        { id: 'none', name: 'None (FTS5 Lexical Keyword Only)', dims: '0d', speed: '3ms SQLite', tone: 'sky', cost: 'Zero Footprint' }
+      ];
+
+      const INITIAL_MEMORIES = [
+        {
+          id: 'vlt_9a4f21c8-71d2-4d9a-8d22-119b8a100401',
+          namespace: 'default',
+          qdrantNamespace: 'agent_hub_memory',
+          obsidianNamespace: 'Vaultra/Architecture',
+          title: 'Hybrid RRF Fusion Ranking Formula',
+          summary: 'Combines SQLite FTS5 BM25 lexical rank with vector cosine similarity using Reciprocal Rank Fusion (k=60).',
+          content: 'Vaultra MCP computes Hybrid RRF scores by merging top-30 lexical FTS5 candidates and top-30 vector cosine hits via `1 / (60 + rank)`. This prevents exact symbol identifiers like `vlt_live_*` or error codes from being drowned out by dense semantic matches.',
+          category: 'architecture',
+          repo: 'vaultra-core',
+          topic_key: 'hybrid-rrf-ranking',
+          tags: ['rrf', 'fts5', 'vector-search', 'sqlite'],
+          links: ['ONNX Local Embedder Memory Budget', 'Obsidian One-Way Mirror Contract'],
+          score: 0.96,
+          createdAt: '2026-12-25 11:42 WIB',
+          updatedAt: '2026-12-25 12:10 WIB',
+          source: 'claude-desktop-stdio'
+        },
+        {
+          id: 'vlt_3b128e0f-94a1-4c21-a844-552e10990102',
+          namespace: 'default',
+          qdrantNamespace: 'agent_hub_memory',
+          obsidianNamespace: 'Vaultra/Decisions',
+          title: 'ONNX Local Embedder Memory Budget',
+          summary: 'Pinned ONNX Runtime intra-op threads to 2 and quantized int8 MiniLM weights to keep container RSS under 150 MB.',
+          content: 'Running `all-MiniLM-L6-v2` quantized int8 inside Vaultra MCP consumes ~62 MB RSS at steady state. Setting `ORT_NUM_THREADS=2` avoids CPU thrashing on 2-vCPU VPS nodes while preserving 11ms single-chunk embedding latency.',
+          category: 'decision',
+          repo: 'vaultra-core',
+          topic_key: 'onnx-rss-budget',
+          tags: ['onnx', 'performance', 'vps', 'memory-cap'],
+          links: ['Hybrid RRF Fusion Ranking Formula'],
+          score: 0.93,
+          createdAt: '2026-12-25 09:18 WIB',
+          updatedAt: '2026-12-25 09:18 WIB',
+          source: 'antigravity-pat'
+        },
+        {
+          id: 'vlt_7c4102ab-18e4-49b0-9f12-774c83002103',
+          namespace: 'default',
+          qdrantNamespace: 'agent_hub_memory',
+          obsidianNamespace: 'Vaultra/Architecture',
+          title: 'Obsidian One-Way Mirror Contract',
+          summary: 'Exports every stored memory into YAML-frontmatter Markdown notes with deterministic slug filenames and [[wikilinks]].',
+          content: 'When `VAULTRA__MIRROR__ENABLED=true`, Vaultra writes atomic temp files into `data/vaultra-store.db` alongside `<Vault>/Vaultra/<category>/<topic_key>.md`. Human edits in Obsidian are preserved in Obsidian Vault SoT mode; in Mirror mode, Vaultra remains canonical.',
+          category: 'architecture',
+          repo: 'vaultra-mirror-plugin',
+          topic_key: 'obsidian-mirror-contract',
+          tags: ['obsidian', 'markdown', 'yaml', 'wikilinks'],
+          links: ['Hybrid RRF Fusion Ranking Formula', 'SecretGuard Pre-Persist Scanner'],
+          score: 0.91,
+          createdAt: '2026-12-24 22:05 WIB',
+          updatedAt: '2026-12-25 08:30 WIB',
+          source: 'cursor-http'
+        },
+        {
+          id: 'vlt_4e9801dd-50f2-411a-b721-904a11223104',
+          namespace: 'project-notes',
+          qdrantNamespace: 'agent_hub_memory',
+          obsidianNamespace: 'Vaultra/Decisions',
+          title: 'SecretGuard Pre-Persist Scanner',
+          summary: 'Blocks accidental storage of API keys, bearer tokens, or private key headers before embedding or disk write.',
+          content: 'Before invoking the embedding engine or storage adapter, SecretGuard inspects `title`, `content`, and `tags` for high-entropy prefixes (`sk-`, `ghp_`, `vlt_live_`, `cmm_live_`, PEM headers). Rejected writes return a structured MCP validation error without mutating the index.',
+          category: 'security',
+          repo: 'vaultra-security',
+          topic_key: 'secretguard-scanner',
+          tags: ['security', 'secretguard', 'mcp-validation'],
+          links: ['Obsidian One-Way Mirror Contract', 'OAuth 2.1 Dual Discovery Endpoints'],
+          score: 0.89,
+          createdAt: '2026-12-24 18:40 WIB',
+          updatedAt: '2026-12-24 18:40 WIB',
+          source: 'claude-desktop-stdio'
+        },
+        {
+          id: 'vlt_6d2290bc-31a8-42fa-9c11-223b90884105',
+          namespace: 'default',
+          qdrantNamespace: 'vps_memory',
+          obsidianNamespace: 'Vaultra/Architecture',
+          title: 'OAuth 2.1 Dual Discovery Endpoints',
+          summary: 'Exposes both RFC 9728 Protected Resource Metadata and RFC 8414 Authorization Server Metadata for Gemini & ChatGPT connectors.',
+          content: 'Gemini Web and Claude Connectors probe `.well-known/oauth-protected-resource` first, then fall back to `.well-known/oauth-authorization-server`. Vaultra MCP enforces PKCE `S256`, short-lived 15m JWTs, and interactive operator consent in the Console banner.',
+          category: 'security',
+          repo: 'vaultra-auth-gateway',
+          topic_key: 'oauth21-dual-discovery',
+          tags: ['oauth2.1', 'pkce', 'rfc9728', 'rfc8414'],
+          links: ['SecretGuard Pre-Persist Scanner'],
+          score: 0.87,
+          createdAt: '2026-12-24 14:12 WIB',
+          updatedAt: '2026-12-24 15:02 WIB',
+          source: 'gemini-web-oauth'
+        },
+        {
+          id: 'vlt_1a7741ef-88b3-402e-a331-664d12005106',
+          namespace: 'scratchpad',
+          qdrantNamespace: 'vps_memory',
+          obsidianNamespace: 'Vaultra/Decisions',
+          title: 'Legacy cmm_live_ Token Compatibility Shim',
+          summary: 'Allows drop-in migration from legacy Central Memory MCP clients by accepting cmm_live_ PAT prefixes during transition.',
+          content: 'When `VAULTRA__COMPAT__LEGACY_TOKEN_PREFIX=true`, Bearer middleware hashes both `vlt_live_*` and `cmm_live_*` personal access tokens using SHA-256 constant-time lookup, tagging audit events with `compat_shim=true` so operators know which clients still need rotation.',
+          category: 'migration',
+          repo: 'vaultra-auth-gateway',
+          topic_key: 'legacy-token-compat',
+          tags: ['migration', 'pat', 'compat'],
+          links: ['OAuth 2.1 Dual Discovery Endpoints'],
+          score: 0.84,
+          createdAt: '2026-12-23 19:55 WIB',
+          updatedAt: '2026-12-23 19:55 WIB',
+          source: 'antigravity-pat'
+        }
+      ];
+
+      const INITIAL_TOKENS = [
+        { id: 'pat_01', label: 'Antigravity Desktop Agent', prefix: 'vlt_live_9f4a...82c1', scope: 'mcp:tools', compat: false, lastUsed: '2m ago', created: '2026-12-18' },
+        { id: 'pat_02', label: 'Cursor IDE Local Tunnel', prefix: 'vlt_live_3c81...44e9', scope: 'mcp:tools', compat: false, lastUsed: '41m ago', created: '2026-12-20' },
+        { id: 'pat_03', label: 'Legacy Hub Migration Worker', prefix: 'cmm_live_7b02...19d4', scope: 'mcp:read', compat: true, lastUsed: '3h ago', created: '2026-12-10' }
+      ];
+
+      const INITIAL_AUDIT_LOGS = [
+        { id: 'aud_101', ts: '13:42:18.204', category: 'MCP Tools', actor: 'antigravity-pat', action: 'memory_search', target: 'default · "Hybrid RRF"', status: '200 OK', latencyMs: 14, detail: 'mode=hybrid_rrf hits=4' },
+        { id: 'aud_102', ts: '13:41:09.882', category: 'OAuth', actor: 'gemini-web', action: 'oauth_authorize_pending', target: 'vlt_client_91f0a2b4', status: '202 PENDING', latencyMs: 6, detail: 'pkce=S256 scope=mcp:tools' },
+        { id: 'aud_103', ts: '13:38:51.019', category: 'Mirror', actor: 'mirror-worker', action: 'obsidian_sync_note', target: 'Vaultra/architecture/hybrid-rrf-ranking.md', status: '200 SYNCED', latencyMs: 9, detail: 'sha256=e3b0c442' },
+        { id: 'aud_104', ts: '13:34:04.410', category: 'MCP Tools', actor: 'claude-desktop', action: 'memory_store', target: 'topic_key=onnx-rss-budget', status: '201 CREATED', latencyMs: 18, detail: 'embed=onnx-minilm 384d' },
+        { id: 'aud_105', ts: '13:29:44.901', category: 'Denied/Error', actor: 'cursor-http', action: 'memory_store_blocked', target: 'SecretGuard Trigger', status: '422 BLOCKED', latencyMs: 2, detail: 'matched_rule=api_token_prefix' },
+        { id: 'aud_106', ts: '13:21:11.115', category: 'Admin', actor: 'operator-ui', action: 'config_inspect', target: 'AllowRemoteDelete=false', status: '200 OK', latencyMs: 3, detail: 'guardrail=enforced' },
+        { id: 'aud_107', ts: '13:15:02.633', category: 'Denied/Error', actor: 'pat_unknown', action: 'memory_delete', target: 'vlt_9a4f21c8', status: '403 DENIED', latencyMs: 1, detail: 'AllowRemoteDelete is disabled' }
+      ];
+
+      const TRAFFIC_SERIES = [
+        { hour: '02h', search: 18, store: 4 },
+        { hour: '04h', search: 12, store: 2 },
+        { hour: '06h', search: 24, store: 6 },
+        { hour: '08h', search: 62, store: 14 },
+        { hour: '10h', search: 118, store: 28 },
+        { hour: '12h', search: 144, store: 31 },
+        { hour: '14h', search: 96, store: 19 },
+        { hour: '16h', search: 132, store: 24 },
+        { hour: '18h', search: 88, store: 15 },
+        { hour: '20h', search: 109, store: 21 },
+        { hour: '22h', search: 74, store: 12 },
+        { hour: 'Now', search: 156, store: 34 }
+      ];
+
+      // =======================================================================
+      // 4. Reactive State
+      // =======================================================================
+      const state = {
+        theme: 'dark',
+        logoConcept: 'V3', // approved: V3 Minimal Monolith
+        preset: 'sqlite', // 'sqlite' | 'qdrant' | 'obsidian'
+        activeTab: 'overview', // 'overview' | 'explorer' | 'providers' | 'auth' | 'audit'
+        uiState: 'normal', // 'normal' | 'loading' | 'empty' | 'error'
+        mobileSidebarOpen: false,
+
+        // OAuth Consent Banner
+        consentStatus: 'pending', // 'pending' | 'approved' | 'denied'
+        consentDismissed: false,
+
+        // Explorer
+        selectedNamespace: 'default',
+        searchQuery: '',
+        searchMode: 'hybrid', // 'hybrid' | 'semantic' | 'fts'
+        categoryFilter: 'All',
+        repoFilter: 'All',
+        repoDropdownOpen: false,
+        repoDropdownSearch: '',
+        sortOrder: 'newest', // 'newest' | 'score' | 'repo'
+        selectedMemoryId: INITIAL_MEMORIES[0].id,
+        inspectorTab: 'rendered', // 'rendered' | 'markdown' | 'json'
+        confirmDeleteId: null,
+        memories: INITIAL_MEMORIES.map((m) => ({ ...m })),
+
+        // Providers & Setup
+        selectedEmbedId: 'onnx',
+        mirrorSyncing: false,
+        mirrorLastSync: '2m ago',
+        mirrorFileCount: 148,
+        mirrorFolder: '~/Obsidian/PersonalVault/Vaultra',
+        activeClientTab: 'claude', // 'claude' | 'cursor' | 'antigravity' | 'gemini' | 'docker'
+        allowRemoteDelete: false,
+
+        // Auth & Connectors
+        oauthClientId: 'vlt_client_91f0a2b4',
+        oauthSecretRevealed: null,
+        tokens: INITIAL_TOKENS.map((t) => ({ ...t })),
+
+        // Audit Log
+        auditCategory: 'All',
+        auditQuery: '',
+        auditLogs: INITIAL_AUDIT_LOGS.map((a) => ({ ...a }))
+      };
+
+      // =======================================================================
+      // 5. Semantic Tone Helper
+      // =======================================================================
+      function badgeClasses(tone) {
+        const map = {
+          sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+          rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+          violet: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
+          emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+          amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+          indigo: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+          zinc: 'bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border-zinc-500/25'
+        };
+        return `inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium border ${map[tone] || map.zinc}`;
+      }
+
+      // =======================================================================
+      // 6. Toasts & Clipboard
+      // =======================================================================
+      function showToast(message, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        const toneMap = {
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100',
+          error: 'bg-rose-950/95 border-rose-500/40 text-rose-100',
+          warning: 'bg-amber-950/95 border-amber-500/40 text-amber-100',
+          info: 'bg-zinc-900/95 border-zinc-700 text-zinc-100'
+        };
+        const toast = el('div', {
+          className: `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs shadow-lg backdrop-blur flex items-center justify-between gap-2 ${toneMap[tone] || toneMap.info}`
+        }, [
+          el('span', { textContent: message })
+        ]);
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.remove();
+        }, 3200);
+      }
+
+      async function copyText(text, label = 'Copied to clipboard') {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          }
+          showToast(label, 'success');
+        } catch {
+          showToast('Copy simulated (clipboard permission restricted)', 'info');
+        }
+      }
+
+      // =======================================================================
+      // 7. Chrome Sync (Header, Sidebar, Status Bar, Banner, Logos)
+      // =======================================================================
+      function syncTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'dark') {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+        const slot = document.getElementById('theme-icon-slot');
+        const label = document.getElementById('theme-label');
+        slot.replaceChildren(createIcon(state.theme === 'dark' ? ICONS.moon : ICONS.sun, 'w-3.5 h-3.5'));
+        label.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
+
+        const loginThemeBtn = document.getElementById('btn-login-theme');
+        if (loginThemeBtn) {
+          loginThemeBtn.replaceChildren(createIcon(state.theme === 'dark' ? ICONS.sun : ICONS.moon, 'w-4 h-4'));
+        }
+      }
+
+      function syncLogos() {
+        const headerSlot = document.getElementById('header-logo-slot');
+        headerSlot.replaceChildren(buildLogoSvg(state.logoConcept, 20, 'color'));
+
+        const loginSlot = document.getElementById('login-logo-slot');
+        loginSlot.replaceChildren(buildLogoSvg(state.logoConcept, 30, 'color'));
+
+        const loginName = document.getElementById('login-logo-name');
+        const c = LOGO_CONCEPTS[state.logoConcept];
+        loginName.textContent = `${c.id} · ${c.name.replace('Constellation V — ', '')}`;
+
+        document.querySelectorAll('.logo-pill-btn').forEach((btn) => {
+          const active = btn.dataset.logoPill === state.logoConcept;
+          btn.className = `logo-pill-btn px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+            active
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+          }`;
+        });
+      }
+
+      function syncHeaderPresetsAndStates() {
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const key = btn.dataset.presetBtn;
+          const active = key === state.preset;
+          const preset = STACK_PRESETS[key];
+          const toneActive = preset.badgeTone === 'sky'
+            ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40'
+            : preset.badgeTone === 'rose'
+              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+              : 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/40';
+          btn.className = `preset-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+            active
+              ? toneActive
+              : 'border-zinc-200 dark:border-[#27272a] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 bg-transparent'
+          }`;
+        });
+
+        document.querySelectorAll('.ui-state-btn').forEach((btn) => {
+          const active = btn.dataset.uiState === state.uiState;
+          btn.className = `ui-state-btn px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${
+            active
+              ? 'bg-indigo-600 text-white'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+          }`;
+        });
+      }
+
+      function syncSidebarNav() {
+        const navItems = [
+          { id: 'overview', label: 'Overview', icon: ICONS.overview },
+          { id: 'explorer', label: 'Memory Explorer', icon: ICONS.explorer, badge: String(state.memories.length) },
+          { id: 'providers', label: 'Providers & Setup', icon: ICONS.providers, pill: 'OSS' },
+          { id: 'auth', label: 'Auth & Connectors', icon: ICONS.auth, alertDot: state.consentStatus === 'pending' },
+          { id: 'audit', label: 'Audit Log', icon: ICONS.audit }
+        ];
+
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          const item = navItems.find((n) => n.id === btn.dataset.navTab);
+          if (!item) return;
+          const active = state.activeTab === item.id;
+          btn.className = `nav-tab-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 border ${
+            active
+              ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#18181b] hover:text-zinc-900 dark:hover:text-zinc-100 border-transparent'
+          }`;
+
+          const left = el('span', { className: 'flex items-center gap-2 min-w-0' }, [
+            createIcon(item.icon, 'w-3.5 h-3.5 shrink-0'),
+            el('span', { className: 'truncate', textContent: item.label })
+          ]);
+
+          let right = null;
+          if (item.badge) {
+            right = el('span', {
+              className: 'px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-zinc-100 dark:bg-[#27272a] text-zinc-600 dark:text-zinc-300',
+              textContent: item.badge
+            });
+          } else if (item.pill) {
+            right = el('span', {
+              className: 'px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30',
+              textContent: item.pill
+            });
+          } else if (item.alertDot) {
+            right = el('span', { className: 'w-2 h-2 rounded-full bg-amber-500 animate-pulse-soft', title: 'Pending OAuth consent' });
+          }
+          btn.replaceChildren(left, ...(right ? [right] : []));
+        });
+
+        const mirrorPill = document.getElementById('sidebar-mirror-pill');
+        mirrorPill.textContent = state.mirrorSyncing ? 'Syncing...' : 'Synced';
+      }
+
+      function syncConsentBanner() {
+        const banner = document.getElementById('oauth-consent-banner');
+        if (state.consentDismissed || state.consentStatus !== 'pending') {
+          banner.classList.add('hidden');
+        } else {
+          banner.classList.remove('hidden');
+        }
+      }
+
+      function syncStatusBar() {
+        const preset = STACK_PRESETS[state.preset];
+        const embed = EMBEDDING_OPTIONS.find((e) => e.id === state.selectedEmbedId) || EMBEDDING_OPTIONS[0];
+        const left = document.getElementById('status-bar-left');
+        left.replaceChildren(
+          el('span', { className: 'text-indigo-600 dark:text-indigo-300', textContent: 'Vaultra v1.0.0' }),
+          el('span', { className: 'text-zinc-300 dark:text-zinc-700', textContent: '|' }),
+          el('span', { textContent: `Store: ${preset.badgeText}` }),
+          el('span', { className: 'text-zinc-300 dark:text-zinc-700', textContent: '|' }),
+          el('span', { textContent: `Embed: ${embed.id.toUpperCase()} (${embed.dims})` }),
+          el('span', { className: 'text-zinc-300 dark:text-zinc-700 hidden sm:inline', textContent: '|' }),
+          el('span', { className: 'hidden sm:inline', textContent: `Mirror: ${state.mirrorSyncing ? 'Syncing' : 'Synced'} (${state.mirrorFileCount})` }),
+          el('span', { className: 'text-zinc-300 dark:text-zinc-700 hidden md:inline', textContent: '|' }),
+          el('span', { className: 'hidden md:inline', textContent: `RAM: ${preset.ramMb} / ${preset.ramLimitMb} MB` })
+        );
+      }
+
+      function switchPreset(presetKey) {
+        state.preset = presetKey;
+        const p = STACK_PRESETS[presetKey];
+        state.selectedEmbedId = p.embedKey;
+        state.selectedNamespace = p.namespaces[0].id;
+        renderApp();
+        showToast(`Simulated stack switched to ${p.label}`, 'info');
+      }
+
+      // =======================================================================
+      // 8. UX States (Loading / Empty / Error)
+      // =======================================================================
+      function renderUxStatePanel() {
+        if (state.uiState === 'loading') {
+          return el('div', { className: 'space-y-4 py-4' }, [
+            el('div', { className: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3' },
+              [1, 2, 3, 4].map(() => el('div', { className: 'h-24 rounded-xl bg-zinc-200/70 dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] animate-pulse' }))
+            ),
+            el('div', { className: 'h-64 rounded-xl bg-zinc-200/70 dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] animate-pulse' })
+          ]);
+        }
+        if (state.uiState === 'empty') {
+          return el('div', { className: 'rounded-2xl border border-dashed border-zinc-300 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-12 text-center space-y-3' }, [
+            el('div', { className: 'w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center mx-auto' }, [
+              buildLogoSvg(state.logoConcept, 28, 'color')
+            ]),
+            el('h3', { className: 'text-sm font-semibold text-zinc-900 dark:text-zinc-100', textContent: 'No records match this vault view yet' }),
+            el('p', { className: 'text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto', textContent: 'Store your first agent memory or connect an MCP client in Providers & Setup to populate this workspace.' }),
+            el('div', { className: 'pt-2 flex items-center justify-center gap-2' }, [
+              el('button', {
+                type: 'button',
+                className: 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white',
+                textContent: '+ Store Memory',
+                onClick: () => openStoreModal()
+              }),
+              el('button', {
+                type: 'button',
+                className: 'px-3.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] hover:bg-zinc-100 dark:hover:bg-[#27272a]',
+                textContent: 'Return to Live Data',
+                onClick: () => { state.uiState = 'normal'; renderApp(); }
+              })
+            ])
+          ]);
+        }
+        if (state.uiState === 'error') {
+          return el('div', { className: 'rounded-2xl border border-rose-500/35 bg-rose-500/10 p-8 text-center space-y-3' }, [
+            el('div', { className: 'w-10 h-10 rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center mx-auto' }, [
+              createIcon(ICONS.alert, 'w-5 h-5')
+            ]),
+            el('h3', { className: 'text-sm font-semibold text-rose-700 dark:text-rose-300', textContent: 'Adapter Connection Degraded (Simulated Error State)' }),
+            el('p', { className: 'text-xs font-mono text-rose-600 dark:text-rose-200/80 max-w-lg mx-auto', textContent: 'ERR_PROVIDER_TIMEOUT: Storage probe exceeded 2500ms budget while querying data/vaultra-store.db.' }),
+            el('button', {
+              type: 'button',
+              className: 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white',
+              textContent: 'Retry Health Probe',
+              onClick: () => { state.uiState = 'normal'; renderApp(); showToast('Health probe recovered', 'success'); }
+            })
+          ]);
+        }
+        return null;
+      }
+
+      // =======================================================================
+      // 9. TAB 1: OVERVIEW
+      // =======================================================================
+      function renderOverviewTab() {
+        const preset = STACK_PRESETS[state.preset];
+        const embed = EMBEDDING_OPTIONS.find((e) => e.id === state.selectedEmbedId) || EMBEDDING_OPTIONS[0];
+        const ramPct = Math.round((preset.ramMb / preset.ramLimitMb) * 100);
+
+        const wrap = el('div', { className: 'space-y-4' });
+
+        // Active Pipeline Strip
+        const pipelineNodes = [
+          { step: '1. Transport', title: 'HTTP :8100 + --stdio', sub: 'MCP Streamable + Local Pipe', tone: 'indigo' },
+          { step: '2. Storage Provider', title: preset.storageName, sub: `${preset.namespaces.length} active namespaces`, tone: preset.badgeTone },
+          { step: '3. Embedding Engine', title: embed.name, sub: `${embed.dims} · ${embed.speed}`, tone: embed.tone },
+          { step: '4. Obsidian Mirror', title: state.preset === 'obsidian' ? 'Markdown SoT Active' : 'One-Way Mirror Synced', sub: `${state.mirrorFileCount} notes · ${state.mirrorLastSync}`, tone: 'violet' }
+        ];
+
+        const pipelineGrid = el('div', { className: 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5' });
+        pipelineNodes.forEach((n, idx) => {
+          pipelineGrid.appendChild(
+            el('div', { className: 'p-3 rounded-xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] flex flex-col justify-between gap-1.5 relative' }, [
+              el('div', { className: 'flex items-center justify-between gap-2' }, [
+                el('span', { className: 'text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400', textContent: n.step }),
+                el('span', { className: badgeClasses(n.tone), textContent: idx === 0 ? 'Active' : idx === 1 ? preset.badgeText : idx === 2 ? embed.id.toUpperCase() : 'Obsidian' })
+              ]),
+              el('p', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate', textContent: n.title }),
+              el('p', { className: 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate', textContent: n.sub })
+            ])
+          );
+        });
+
+        wrap.appendChild(
+          el('section', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-3' }, [
+            el('div', { className: 'flex flex-wrap items-center justify-between gap-2' }, [
+              el('div', { className: 'flex items-center gap-2' }, [
+                el('span', { className: 'text-xs font-semibold tracking-tight text-zinc-900 dark:text-zinc-100', textContent: 'Active Vault Pipeline' }),
+                el('span', { className: 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400', textContent: '· Pluggable Adapter Chain' })
+              ]),
+              el('div', { className: 'flex flex-wrap items-center gap-1.5' },
+                preset.capabilities.map((cap) => el('span', { className: badgeClasses('indigo'), textContent: cap }))
+              )
+            ]),
+            pipelineGrid
+          ])
+        );
+
+        // 4 KPI Cards
+        const kpis = [
+          {
+            label: 'Total Memories',
+            value: String(142 + state.memories.length),
+            sub: `${state.memories.length} indexed in primary workspace`,
+            accent: 'text-indigo-600 dark:text-indigo-400'
+          },
+          {
+            label: '24h MCP Traffic',
+            value: '1,243',
+            sub: '1,033 memory_search · 210 memory_store',
+            accent: 'text-emerald-600 dark:text-emerald-400'
+          },
+          {
+            label: 'Index & Search Latency',
+            value: preset.latency,
+            sub: `p95 Hybrid RRF · ${embed.dims}`,
+            accent: 'text-amber-600 dark:text-amber-400'
+          }
+        ];
+
+        const kpiGrid = el('div', { className: 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3' });
+        kpis.forEach((k) => {
+          kpiGrid.appendChild(
+            el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-1.5' }, [
+              el('p', { className: 'text-[11px] font-medium text-zinc-500 dark:text-zinc-400', textContent: k.label }),
+              el('p', { className: `text-2xl font-semibold tracking-tight font-mono tabular-nums ${k.accent}`, textContent: k.value }),
+              el('p', { className: 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate', textContent: k.sub })
+            ])
+          );
+        });
+
+        // 4th KPI: Memory Footprint cgroup bar
+        kpiGrid.appendChild(
+          el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-2' }, [
+            el('div', { className: 'flex items-center justify-between' }, [
+              el('p', { className: 'text-[11px] font-medium text-zinc-500 dark:text-zinc-400', textContent: 'Memory Footprint (cgroup)' }),
+              el('span', { className: 'text-[11px] font-mono text-zinc-600 dark:text-zinc-300 tabular-nums', textContent: `${ramPct}%` })
+            ]),
+            el('p', { className: 'text-2xl font-semibold tracking-tight font-mono tabular-nums text-zinc-900 dark:text-zinc-100', textContent: `${preset.ramMb} MB` }),
+            el('div', { className: 'h-2 w-full rounded-full bg-zinc-200 dark:bg-[#27272a] overflow-hidden' }, [
+              el('div', {
+                className: 'h-full rounded-full bg-gradient-to-r from-indigo-500 to-amber-500 transition-all duration-300',
+                style: `width: ${ramPct}%`
+              })
+            ]),
+            el('p', { className: 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400', textContent: `Limit: ${preset.ramLimitMb} MB · Healthy` })
+          ])
+        );
+        wrap.appendChild(kpiGrid);
+
+        // Row 3: 24h Traffic Bar Chart + Category Distribution + Top Repos
+        const maxTraffic = Math.max(...TRAFFIC_SERIES.map((d) => d.search + d.store));
+        const barsRow = el('div', { className: 'h-44 flex items-end gap-2 pt-4 pb-1' });
+        TRAFFIC_SERIES.forEach((pt) => {
+          const total = pt.search + pt.store;
+          const searchH = Math.max(8, Math.round((pt.search / maxTraffic) * 124));
+          const storeH = Math.max(3, Math.round((pt.store / maxTraffic) * 124));
+          barsRow.appendChild(
+            el('div', {
+              className: 'flex-1 flex flex-col items-center gap-1.5 group cursor-default',
+              title: `${pt.hour}: ${pt.search} searches, ${pt.store} stores (Total ${total})`
+            }, [
+              el('div', { className: 'w-full max-w-[26px] flex flex-col items-stretch justify-end gap-0.5' }, [
+                el('div', {
+                  className: 'w-full rounded-t bg-amber-500/85 group-hover:bg-amber-400 transition-colors',
+                  style: `height: ${storeH}px`
+                }),
+                el('div', {
+                  className: 'w-full rounded-b bg-indigo-500/85 group-hover:bg-indigo-400 transition-colors',
+                  style: `height: ${searchH}px`
+                })
+              ]),
+              el('span', { className: 'text-[10px] font-mono text-zinc-400 dark:text-zinc-500', textContent: pt.hour })
+            ])
+          );
+        });
+
+        const trafficCard = el('div', { className: 'lg:col-span-2 p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] flex flex-col justify-between' }, [
+          el('div', { className: 'flex items-center justify-between gap-2' }, [
+            el('div', {}, [
+              el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: '24h MCP Tool Traffic' }),
+              el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400', textContent: 'Hover bars for search vs store breakdown' })
+            ]),
+            el('div', { className: 'flex items-center gap-3 text-[11px] font-mono' }, [
+              el('span', { className: 'flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300' }, [
+                el('span', { className: 'w-2 h-2 rounded-xs bg-indigo-500' }),
+                el('span', { textContent: 'search' })
+              ]),
+              el('span', { className: 'flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300' }, [
+                el('span', { className: 'w-2 h-2 rounded-xs bg-amber-500' }),
+                el('span', { textContent: 'store' })
+              ])
+            ])
+          ]),
+          barsRow
+        ]);
+
+        // Category breakdown
+        const catCounts = {};
+        state.memories.forEach((m) => { catCounts[m.category] = (catCounts[m.category] || 0) + 1; });
+        const catList = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+        const catCard = el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-3' }, [
+          el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: 'Category Distribution' }),
+          el('div', { className: 'space-y-2.5' },
+            catList.map(([cat, count]) => {
+              const pct = Math.round((count / state.memories.length) * 100);
+              return el('button', {
+                type: 'button',
+                className: 'w-full text-left group focus:outline-none',
+                onClick: () => {
+                  state.categoryFilter = cat;
+                  state.activeTab = 'explorer';
+                  renderApp();
+                }
+              }, [
+                el('div', { className: 'flex items-center justify-between text-xs mb-1' }, [
+                  el('span', { className: 'font-mono text-zinc-700 dark:text-zinc-300 group-hover:text-indigo-500 transition-colors', textContent: cat }),
+                  el('span', { className: 'font-mono text-zinc-500 dark:text-zinc-400 tabular-nums', textContent: `${count} (${pct}%)` })
+                ]),
+                el('div', { className: 'h-1.5 rounded-full bg-zinc-100 dark:bg-[#27272a] overflow-hidden' }, [
+                  el('div', { className: 'h-full rounded-full bg-indigo-500', style: `width: ${pct}%` })
+                ])
+              ]);
+            })
+          )
+        ]);
+
+        // Top Repos / Vault Folders
+        const repoCounts = {};
+        state.memories.forEach((m) => { repoCounts[m.repo] = (repoCounts[m.repo] || 0) + 1; });
+        const repoList = Object.entries(repoCounts).sort((a, b) => b[1] - a[1]);
+        const repoCard = el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-3' }, [
+          el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: 'Top Repos & Vault Folders' }),
+          el('div', { className: 'space-y-2' },
+            repoList.map(([repo, count]) => el('button', {
+              type: 'button',
+              className: 'w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] hover:border-indigo-500/40 transition-colors text-left',
+              onClick: () => {
+                state.repoFilter = repo;
+                state.activeTab = 'explorer';
+                renderApp();
+              }
+            }, [
+              el('span', { className: 'text-xs font-mono text-zinc-800 dark:text-zinc-200 truncate', textContent: repo }),
+              el('span', { className: badgeClasses('amber'), textContent: `${count} hits` })
+            ]))
+          )
+        ]);
+
+        wrap.appendChild(
+          el('div', { className: 'grid grid-cols-1 lg:grid-cols-4 gap-3' }, [
+            trafficCard,
+            catCard,
+            repoCard
+          ])
+        );
+
+        return wrap;
+      }
+
+      // =======================================================================
+      // 10. TAB 2: MEMORY EXPLORER (Split-Pane + Searchable Dropdown + Inspector)
+      // =======================================================================
+      function getMemoryNamespaceForPreset(m) {
+        if (state.preset === 'qdrant') return m.qdrantNamespace;
+        if (state.preset === 'obsidian') return m.obsidianNamespace;
+        return m.namespace;
+      }
+
+      function renderExplorerTab() {
+        const preset = STACK_PRESETS[state.preset];
+        const wrap = el('div', { className: 'flex flex-col gap-3 h-full' });
+
+        // Namespace / Vault / Collection Picker Strip
+        const nsStrip = el('div', { className: 'flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a]' }, [
+          el('div', { className: 'flex flex-wrap items-center gap-1.5' }, [
+            el('span', {
+              className: 'text-[10px] font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1.5',
+              textContent: state.preset === 'qdrant' ? 'Collection' : state.preset === 'obsidian' ? 'Vault Folder' : 'Namespace'
+            }),
+            ...preset.namespaces.map((ns) => {
+              const active = state.selectedNamespace === ns.id;
+              return el('button', {
+                type: 'button',
+                className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border transition-colors ${
+                  active
+                    ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35 font-semibold'
+                    : 'bg-zinc-50 dark:bg-[#09090b] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-[#27272a] hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`,
+                onClick: () => {
+                  state.selectedNamespace = ns.id;
+                  renderApp();
+                }
+              }, [
+                el('span', { textContent: ns.label }),
+                el('span', { className: 'text-[10px] opacity-75', textContent: `[${ns.badge}]` })
+              ]);
+            })
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400',
+            onClick: () => openStoreModal()
+          }, [
+            createIcon(ICONS.plus, 'w-3.5 h-3.5'),
+            el('span', { textContent: 'Store Memory' })
+          ])
+        ]);
+        wrap.appendChild(nsStrip);
+
+        // Search + Mode Toggle + Filters Bar
+        const uniqueRepos = ['All', ...Array.from(new Set(state.memories.map((m) => m.repo)))];
+        const filteredRepos = uniqueRepos.filter((r) =>
+          r.toLowerCase().includes(state.repoDropdownSearch.trim().toLowerCase())
+        );
+
+        const searchInput = el('input', {
+          id: 'explorer-search-input',
+          type: 'text',
+          value: state.searchQuery,
+          placeholder: 'Search memories, [[wikilinks]], topic_key, or tags... (Press /)',
+          className: 'w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500',
+          onInput: (e) => {
+            state.searchQuery = e.target.value;
+            renderExplorerListAndInspector();
+          }
+        });
+
+        const searchBar = el('div', { className: 'flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a]' }, [
+          el('div', { className: 'relative flex-1 min-w-[210px]' }, [
+            el('span', { className: 'absolute left-2.5 top-2 text-zinc-400 pointer-events-none' }, [
+              createIcon(ICONS.explorer, 'w-3.5 h-3.5')
+            ]),
+            searchInput
+          ]),
+          // Search Mode Toggle
+          el('div', { className: 'flex items-center gap-0.5 p-0.5 rounded-lg bg-zinc-100 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a]', role: 'group', 'aria-label': 'Search Mode' }, [
+            ['hybrid', 'Auto / Hybrid RRF'],
+            ['semantic', 'Semantic'],
+            ['fts', 'Keyword FTS']
+          ].map(([modeId, modeLabel]) => el('button', {
+            type: 'button',
+            className: `px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+              state.searchMode === modeId
+                ? 'bg-indigo-600 text-white'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+            }`,
+            textContent: modeLabel,
+            onClick: () => {
+              state.searchMode = modeId;
+              renderApp();
+            }
+          }))),
+
+          // Category Filter (<=7 static options)
+          el('select', {
+            'aria-label': 'Filter by category',
+            className: 'px-2.5 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            onChange: (e) => {
+              state.categoryFilter = e.target.value;
+              renderExplorerListAndInspector();
+            }
+          }, ['All', 'architecture', 'decision', 'security', 'migration'].map((cat) =>
+            el('option', { value: cat, selected: state.categoryFilter === cat, textContent: cat === 'All' ? 'Category: All' : cat })
+          )),
+
+          // Custom Searchable Repo Dropdown
+          el('div', { className: 'relative', id: 'repo-dropdown-root' }, [
+            el('button', {
+              type: 'button',
+              'aria-expanded': String(state.repoDropdownOpen),
+              'aria-haspopup': 'listbox',
+              className: 'inline-flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-800 dark:text-zinc-200 hover:border-indigo-500/40 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[140px]',
+              onClick: (e) => {
+                e.stopPropagation();
+                state.repoDropdownOpen = !state.repoDropdownOpen;
+                renderApp();
+              }
+            }, [
+              el('span', { className: 'truncate', textContent: `Repo: ${state.repoFilter}` }),
+              createIcon(ICONS.chevronDown, 'w-3.5 h-3.5 text-zinc-400 shrink-0')
+            ]),
+            state.repoDropdownOpen ? el('div', {
+              className: 'absolute right-0 mt-1 w-60 rounded-xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] shadow-xl z-30 p-2 space-y-1.5',
+              onClick: (e) => e.stopPropagation()
+            }, [
+              el('input', {
+                type: 'text',
+                value: state.repoDropdownSearch,
+                placeholder: 'Filter repos...',
+                className: 'w-full px-2.5 py-1 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500',
+                onInput: (e) => {
+                  state.repoDropdownSearch = e.target.value;
+                  renderApp();
+                }
+              }),
+              el('div', { role: 'listbox', className: 'max-h-40 overflow-y-auto space-y-0.5' },
+                filteredRepos.length > 0
+                  ? filteredRepos.map((repo) => el('button', {
+                      type: 'button',
+                      role: 'option',
+                      className: `w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono transition-colors ${
+                        state.repoFilter === repo
+                          ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold'
+                          : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#27272a]'
+                      }`,
+                      textContent: repo,
+                      onClick: () => {
+                        state.repoFilter = repo;
+                        state.repoDropdownOpen = false;
+                        state.repoDropdownSearch = '';
+                        renderApp();
+                      }
+                    }))
+                  : [el('p', { className: 'px-2 py-2 text-[11px] text-zinc-400 text-center', textContent: 'No repos match' })]
+              )
+            ]) : null
+          ]),
+
+          // Sort Selector
+          el('select', {
+            'aria-label': 'Sort memories',
+            className: 'px-2.5 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            onChange: (e) => {
+              state.sortOrder = e.target.value;
+              renderExplorerListAndInspector();
+            }
+          }, [
+            ['newest', 'Sort: Newest'],
+            ['score', 'Sort: Score'],
+            ['repo', 'Sort: Repo']
+          ].map(([val, lbl]) => el('option', { value: val, selected: state.sortOrder === val, textContent: lbl })))
+        ]);
+        wrap.appendChild(searchBar);
+
+        // Split Pane Container
+        const splitPane = el('div', {
+          id: 'explorer-split-pane',
+          className: 'grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[480px]'
+        });
+        wrap.appendChild(splitPane);
+
+        setTimeout(() => renderExplorerListAndInspector(), 0);
+        return wrap;
+      }
+
+      function getFilteredMemories() {
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.memories.filter((m) => {
+          const ns = getMemoryNamespaceForPreset(m);
+          if (state.selectedNamespace && ns !== state.selectedNamespace) {
+            if (!q) return false;
+          }
+          if (state.categoryFilter !== 'All' && m.category !== state.categoryFilter) return false;
+          if (state.repoFilter !== 'All' && m.repo !== state.repoFilter) return false;
+          if (!q) return true;
+          return (
+            m.title.toLowerCase().includes(q) ||
+            m.summary.toLowerCase().includes(q) ||
+            m.content.toLowerCase().includes(q) ||
+            m.topic_key.toLowerCase().includes(q) ||
+            m.tags.some((t) => t.toLowerCase().includes(q)) ||
+            m.links.some((l) => l.toLowerCase().includes(q))
+          );
+        });
+
+        if (state.sortOrder === 'score') {
+          list = [...list].sort((a, b) => b.score - a.score);
+        } else if (state.sortOrder === 'repo') {
+          list = [...list].sort((a, b) => a.repo.localeCompare(b.repo));
+        } else {
+          list = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        }
+        return list;
+      }
+
+      function renderExplorerListAndInspector() {
+        const splitPane = document.getElementById('explorer-split-pane');
+        if (!splitPane) return;
+
+        const filtered = getFilteredMemories();
+        if (filtered.length > 0 && !filtered.some((m) => m.id === state.selectedMemoryId)) {
+          state.selectedMemoryId = filtered[0].id;
+        }
+        const activeMem = filtered.find((m) => m.id === state.selectedMemoryId) || null;
+
+        // Left List (5 cols)
+        const listPane = el('div', { className: 'lg:col-span-5 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] flex flex-col overflow-hidden max-h-[540px]' }, [
+          el('div', { className: 'px-3.5 py-2.5 border-b border-zinc-200 dark:border-[#27272a] flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400' }, [
+            el('span', { textContent: `${filtered.length} memories · ${state.searchMode.toUpperCase()}` }),
+            el('span', { textContent: state.selectedNamespace })
+          ]),
+          el('div', { className: 'flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-[#27272a]' },
+            filtered.length > 0
+              ? filtered.map((m) => {
+                  const selected = activeMem && activeMem.id === m.id;
+                  return el('button', {
+                    type: 'button',
+                    className: `w-full text-left p-3.5 transition-colors focus:outline-none ${
+                      selected
+                        ? 'bg-indigo-500/10 border-l-2 border-l-indigo-500'
+                        : 'hover:bg-zinc-50 dark:hover:bg-[#09090b]/60'
+                    }`,
+                    onClick: () => {
+                      state.selectedMemoryId = m.id;
+                      state.confirmDeleteId = null;
+                      renderExplorerListAndInspector();
+                    }
+                  }, [
+                    el('div', { className: 'flex items-center justify-between gap-2 mb-1' }, [
+                      el('span', { className: badgeClasses(m.category === 'security' ? 'amber' : m.category === 'decision' ? 'violet' : 'indigo'), textContent: m.category }),
+                      el('span', { className: 'text-[10px] font-mono text-emerald-600 dark:text-emerald-400 tabular-nums', textContent: `score ${(m.score * 100).toFixed(0)}%` })
+                    ]),
+                    el('p', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate', textContent: m.title }),
+                    el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-0.5', textContent: m.summary }),
+                    el('div', { className: 'flex items-center justify-between gap-2 mt-2 text-[10px] font-mono text-zinc-400 dark:text-zinc-500' }, [
+                      el('span', { className: 'truncate', textContent: m.repo }),
+                      el('span', { className: 'shrink-0', textContent: m.updatedAt })
+                    ])
+                  ]);
+                })
+              : [el('div', { className: 'p-8 text-center text-xs text-zinc-500 dark:text-zinc-400 space-y-2' }, [
+                  el('p', { textContent: 'No memories match the current filter.' }),
+                  el('button', {
+                    type: 'button',
+                    className: 'px-3 py-1 rounded-lg text-xs font-medium bg-indigo-500/15 text-indigo-600 dark:text-indigo-300',
+                    textContent: 'Reset Filters',
+                    onClick: () => {
+                      state.searchQuery = '';
+                      state.categoryFilter = 'All';
+                      state.repoFilter = 'All';
+                      renderApp();
+                    }
+                  })
+                ])]
+          )
+        ]);
+
+        // Right Inspector (7 cols)
+        let inspectorPane;
+        if (!activeMem) {
+          inspectorPane = el('div', { className: 'lg:col-span-7 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] p-10 flex items-center justify-center text-xs text-zinc-500 dark:text-zinc-400' }, [
+            el('span', { textContent: 'Select a memory from the list to inspect its Markdown, frontmatter, and vector metadata.' })
+          ]);
+        } else {
+          const isConfirmDelete = state.confirmDeleteId === activeMem.id;
+
+          let bodyNode;
+          if (state.inspectorTab === 'rendered') {
+            bodyNode = el('div', { className: 'space-y-4' }, [
+              el('div', { className: 'space-y-1.5' }, [
+                el('div', { className: 'flex flex-wrap items-center gap-1.5' }, [
+                  el('span', { className: badgeClasses('indigo'), textContent: activeMem.category }),
+                  el('span', { className: badgeClasses('amber'), textContent: `topic_key: ${activeMem.topic_key}` }),
+                  el('span', { className: badgeClasses('zinc'), textContent: activeMem.source })
+                ]),
+                el('h3', { className: 'text-base font-semibold text-zinc-900 dark:text-zinc-100 pt-1', textContent: activeMem.title }),
+                el('p', { className: 'text-xs text-zinc-500 dark:text-zinc-400', textContent: activeMem.summary })
+              ]),
+              el('div', { className: 'p-3.5 rounded-xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-xs leading-relaxed text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap' }, [
+                el('span', { textContent: activeMem.content })
+              ]),
+              el('div', { className: 'space-y-1.5' }, [
+                el('p', { className: 'text-[10px] font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500', textContent: 'Tags' }),
+                el('div', { className: 'flex flex-wrap gap-1.5' },
+                  activeMem.tags.map((tag) => el('span', { className: 'px-2 py-0.5 rounded-md text-[11px] font-mono bg-zinc-100 dark:bg-[#27272a] text-zinc-700 dark:text-zinc-300', textContent: `#${tag}` }))
+                )
+              ]),
+              el('div', { className: 'space-y-1.5' }, [
+                el('p', { className: 'text-[10px] font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500', textContent: 'Linked Memories ([[wikilinks]])' }),
+                el('div', { className: 'flex flex-wrap gap-1.5' },
+                  activeMem.links.length > 0
+                    ? activeMem.links.map((lnk) => el('button', {
+                        type: 'button',
+                        className: 'px-2.5 py-1 rounded-lg text-[11px] font-mono bg-violet-500/10 hover:bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-500/30 transition-colors',
+                        textContent: `[[${lnk}]]`,
+                        onClick: () => {
+                          const target = state.memories.find((x) => x.title === lnk);
+                          if (target) {
+                            state.selectedMemoryId = target.id;
+                            renderExplorerListAndInspector();
+                            showToast(`Navigated to [[${lnk}]]`, 'info');
+                          } else {
+                            state.searchQuery = lnk;
+                            renderApp();
+                          }
+                        }
+                      }))
+                    : [el('span', { className: 'text-[11px] text-zinc-400', textContent: 'No outgoing links' })]
+                )
+              ])
+            ]);
+          } else if (state.inspectorTab === 'markdown') {
+            const mdText = [
+              '---',
+              `id: "${activeMem.id}"`,
+              `topic_key: "${activeMem.topic_key}"`,
+              `category: "${activeMem.category}"`,
+              `repo: "${activeMem.repo}"`,
+              `tags: [${activeMem.tags.map((t) => `"${t}"`).join(', ')}]`,
+              `updated_at: "${activeMem.updatedAt}"`,
+              '---',
+              '',
+              `# ${activeMem.title}`,
+              '',
+              `> ${activeMem.summary}`,
+              '',
+              activeMem.content,
+              '',
+              '## Related',
+              ...activeMem.links.map((l) => `- [[${l}]]`)
+            ].join('\n');
+            bodyNode = el('pre', {
+              className: 'p-3.5 rounded-xl bg-zinc-950 text-zinc-100 border border-zinc-800 text-[11px] font-mono leading-relaxed overflow-x-auto whitespace-pre-wrap',
+              textContent: mdText
+            });
+          } else {
+            bodyNode = el('pre', {
+              className: 'p-3.5 rounded-xl bg-zinc-950 text-emerald-300 border border-zinc-800 text-[11px] font-mono leading-relaxed overflow-x-auto whitespace-pre-wrap',
+              textContent: JSON.stringify({
+                id: activeMem.id,
+                namespace: getMemoryNamespaceForPreset(activeMem),
+                topic_key: activeMem.topic_key,
+                category: activeMem.category,
+                repo: activeMem.repo,
+                score: activeMem.score,
+                tags: activeMem.tags,
+                links: activeMem.links,
+                payload: {
+                  title: activeMem.title,
+                  summary: activeMem.summary,
+                  content: activeMem.content
+                },
+                timestamps: { createdAt: activeMem.createdAt, updatedAt: activeMem.updatedAt }
+              }, null, 2)
+            });
+          }
+
+          inspectorPane = el('div', { className: 'lg:col-span-7 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] flex flex-col overflow-hidden max-h-[540px]' }, [
+            // Inspector Top Header + Tabs
+            el('div', { className: 'px-4 py-2.5 border-b border-zinc-200 dark:border-[#27272a] flex flex-wrap items-center justify-between gap-2 bg-zinc-50/70 dark:bg-[#09090b]/40' }, [
+              el('div', { className: 'flex items-center gap-1 p-0.5 rounded-lg bg-zinc-100 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a]' }, [
+                ['rendered', 'Rendered'],
+                ['markdown', 'Markdown + Frontmatter'],
+                ['json', 'Raw JSON']
+              ].map(([tabId, tabLabel]) => el('button', {
+                type: 'button',
+                className: `px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                  state.inspectorTab === tabId
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`,
+                textContent: tabLabel,
+                onClick: () => {
+                  state.inspectorTab = tabId;
+                  renderExplorerListAndInspector();
+                }
+              }))),
+              el('span', { className: 'text-[10px] font-mono text-zinc-400 dark:text-zinc-500 truncate', textContent: activeMem.id })
+            ]),
+
+            // Scrollable Inspector Body
+            el('div', { className: 'flex-1 overflow-y-auto p-4' }, [bodyNode]),
+
+            // Inspector Footer Actions
+            el('div', { className: 'px-4 py-2.5 border-t border-zinc-200 dark:border-[#27272a] bg-zinc-50 dark:bg-[#09090b]/60 flex flex-wrap items-center justify-between gap-2' }, [
+              el('div', { className: 'flex items-center gap-1.5' }, [
+                el('button', {
+                  type: 'button',
+                  className: 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-zinc-100 dark:hover:bg-[#27272a]',
+                  onClick: () => openStoreModal(activeMem, 'edit')
+                }, [createIcon(ICONS.edit, 'w-3.5 h-3.5'), el('span', { textContent: 'Edit / Upsert' })]),
+                el('button', {
+                  type: 'button',
+                  className: 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-zinc-100 dark:hover:bg-[#27272a]',
+                  onClick: () => openStoreModal(activeMem, 'clone')
+                }, [createIcon(ICONS.copy, 'w-3.5 h-3.5'), el('span', { textContent: 'Clone' })]),
+                el('button', {
+                  type: 'button',
+                  className: 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-zinc-100 dark:hover:bg-[#27272a]',
+                  onClick: () => copyText(activeMem.id, 'Memory ID copied')
+                }, [el('span', { textContent: 'Copy ID' })])
+              ]),
+              isConfirmDelete
+                ? el('div', { className: 'flex items-center gap-1.5' }, [
+                    el('span', { className: 'text-[11px] font-mono text-rose-500', textContent: 'Confirm delete?' }),
+                    el('button', {
+                      type: 'button',
+                      className: 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white',
+                      textContent: 'Yes, Delete',
+                      onClick: () => {
+                        state.memories = state.memories.filter((x) => x.id !== activeMem.id);
+                        state.confirmDeleteId = null;
+                        state.auditLogs.unshift({
+                          id: `aud_${Date.now()}`,
+                          ts: new Date().toTimeString().slice(0, 8) + '.120',
+                          category: 'Admin',
+                          actor: 'operator-ui',
+                          action: 'memory_delete',
+                          target: activeMem.topic_key,
+                          status: '200 DELETED',
+                          latencyMs: 5,
+                          detail: 'manual_two_step_confirm'
+                        });
+                        renderApp();
+                        showToast(`Deleted "${activeMem.title}"`, 'warning');
+                      }
+                    }),
+                    el('button', {
+                      type: 'button',
+                      className: 'px-2 py-1 rounded-lg text-xs border border-zinc-200 dark:border-[#27272a]',
+                      textContent: 'Cancel',
+                      onClick: () => { state.confirmDeleteId = null; renderExplorerListAndInspector(); }
+                    })
+                  ])
+                : el('button', {
+                    type: 'button',
+                    className: 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20',
+                    onClick: () => { state.confirmDeleteId = activeMem.id; renderExplorerListAndInspector(); }
+                  }, [createIcon(ICONS.trash, 'w-3.5 h-3.5'), el('span', { textContent: 'Delete' })])
+            ])
+          ]);
+        }
+
+        splitPane.replaceChildren(listPane, inspectorPane);
+      }
+
+      // =======================================================================
+      // 11. TAB 3: PROVIDERS & SETUP (Flagship Open-Source Tab)
+      // =======================================================================
+      function getClientConfigSnippet(clientTab) {
+        if (clientTab === 'claude') {
+          return JSON.stringify({
+            mcpServers: {
+              vaultra: {
+                command: 'vaultra',
+                args: ['--stdio', '--storage', state.preset, '--embed', state.selectedEmbedId],
+                env: {
+                  VAULTRA__STORAGE__DB_PATH: 'data/vaultra-store.db',
+                  VAULTRA__MIRROR__VAULT_PATH: state.mirrorFolder
+                }
+              }
+            }
+          }, null, 2);
+        }
+        if (clientTab === 'cursor') {
+          return JSON.stringify({
+            mcpServers: {
+              vaultra_local: {
+                url: 'http://127.0.0.1:8100/mcp',
+                headers: {
+                  Authorization: 'Bearer vlt_live_your_token_here'
+                }
+              }
+            }
+          }, null, 2);
+        }
+        if (clientTab === 'antigravity') {
+          return JSON.stringify({
+            mcpServers: {
+              vaultra_mcp: {
+                command: 'vaultra',
+                args: ['--stdio'],
+                env: {
+                  VAULTRA__STORAGE__PROVIDER: state.preset,
+                  VAULTRA__EMBEDDING__PROVIDER: state.selectedEmbedId,
+                  VAULTRA__STORAGE__DB_PATH: 'data/vaultra-store.db',
+                  VAULTRA__AUTH__PAT: 'vlt_live_agent_token'
+                }
+              }
+            }
+          }, null, 2);
+        }
+        if (clientTab === 'gemini') {
+          return [
+            '# Gemini Web Custom Connector (OAuth 2.1 + PKCE S256)',
+            'Connector Name : Vaultra MCP',
+            'MCP Endpoint   : https://vaultra.example.com/mcp',
+            `Client ID      : ${state.oauthClientId}`,
+            'Auth Metadata  : https://vaultra.example.com/.well-known/oauth-authorization-server',
+            'Scopes         : mcp:tools'
+          ].join('\n');
+        }
+        return [
+          'services:',
+          '  vaultra:',
+          '    image: ghcr.io/kevinap29/vaultra:latest',
+          '    ports:',
+          '      - "127.0.0.1:8100:8100"',
+          '    environment:',
+          `      VAULTRA__STORAGE__PROVIDER: "${state.preset}"`,
+          '      VAULTRA__STORAGE__DB_PATH: "/app/data/vaultra-store.db"',
+          `      VAULTRA__EMBEDDING__PROVIDER: "${state.selectedEmbedId}"`,
+          `      VAULTRA__SECURITY__ALLOW_REMOTE_DELETE: "${String(state.allowRemoteDelete)}"`,
+          '    volumes:',
+          '      - ./data:/app/data',
+          '      - ./obsidian-mirror:/app/mirror'
+        ].join('\n');
+      }
+
+      function renderProvidersTab() {
+        const wrap = el('div', { className: 'space-y-4' });
+
+        wrap.appendChild(
+          el('div', { className: 'flex items-center justify-between gap-2 px-1' }, [
+            el('span', { className: 'text-xs font-semibold tracking-tight text-zinc-900 dark:text-zinc-100', textContent: 'Active Stack & Runtime' }),
+            el('span', { className: 'text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20', textContent: 'Server Version: v1.0.0' })
+          ])
+        );
+
+        // Top 3 Cards: Storage Backend | Embedding Engine | Obsidian One-Way Mirror
+        const topGrid = el('div', { className: 'grid grid-cols-1 lg:grid-cols-3 gap-3' });
+
+        // Card 1: Storage Backend
+        topGrid.appendChild(
+          el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-3' }, [
+            el('div', { className: 'flex items-center justify-between' }, [
+              el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: '1. Storage Backend' }),
+              el('span', { className: badgeClasses(STACK_PRESETS[state.preset].badgeTone), textContent: STACK_PRESETS[state.preset].badgeText })
+            ]),
+            el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400', textContent: 'Switch storage adapter without changing agent MCP tool schemas.' }),
+            el('div', { className: 'space-y-1.5' },
+              Object.values(STACK_PRESETS).map((p) => {
+                const active = state.preset === p.id;
+                return el('button', {
+                  type: 'button',
+                  className: `w-full text-left p-2.5 rounded-xl border transition-colors ${
+                    active
+                      ? 'bg-indigo-500/10 border-indigo-500/40'
+                      : 'bg-zinc-50 dark:bg-[#09090b] border-zinc-200 dark:border-[#27272a] hover:border-zinc-400 dark:hover:border-zinc-600'
+                  }`,
+                  onClick: () => switchPreset(p.id)
+                }, [
+                  el('div', { className: 'flex items-center justify-between gap-2' }, [
+                    el('span', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: p.label }),
+                    el('span', { className: badgeClasses(p.badgeTone), textContent: p.badgeText })
+                  ]),
+                  el('p', { className: 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-1 truncate', textContent: p.storageName })
+                ]);
+              })
+            )
+          ])
+        );
+
+        // Card 2: Embedding Engine
+        topGrid.appendChild(
+          el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-3' }, [
+            el('div', { className: 'flex items-center justify-between' }, [
+              el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: '2. Embedding Engine' }),
+              el('span', { className: badgeClasses('emerald'), textContent: state.selectedEmbedId.toUpperCase() })
+            ]),
+            el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400', textContent: 'Choose local ONNX zero-API inference, Ollama, cloud APIs, or zero-vector FTS5.' }),
+            el('div', { className: 'space-y-1.5' },
+              EMBEDDING_OPTIONS.map((opt) => {
+                const active = state.selectedEmbedId === opt.id;
+                return el('button', {
+                  type: 'button',
+                  className: `w-full text-left px-2.5 py-2 rounded-xl border transition-colors ${
+                    active
+                      ? 'bg-indigo-500/10 border-indigo-500/40'
+                      : 'bg-zinc-50 dark:bg-[#09090b] border-zinc-200 dark:border-[#27272a] hover:border-zinc-400 dark:hover:border-zinc-600'
+                  }`,
+                  onClick: () => {
+                    state.selectedEmbedId = opt.id;
+                    renderApp();
+                    showToast(`Embedding engine set to ${opt.name}`, 'success');
+                  }
+                }, [
+                  el('div', { className: 'flex items-center justify-between gap-2' }, [
+                    el('span', { className: 'text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate', textContent: opt.name }),
+                    el('span', { className: badgeClasses(opt.tone), textContent: opt.dims })
+                  ]),
+                  el('div', { className: 'flex items-center justify-between text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5' }, [
+                    el('span', { textContent: opt.speed }),
+                    el('span', { textContent: opt.cost })
+                  ])
+                ]);
+              })
+            )
+          ])
+        );
+
+        // Card 3: Obsidian One-Way Mirror + Safety Guardrail
+        const mirrorCard = el('div', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] flex flex-col justify-between gap-3' }, [
+          el('div', { className: 'space-y-3' }, [
+            el('div', { className: 'flex items-center justify-between' }, [
+              el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: '3. Obsidian One-Way Mirror' }),
+              el('span', { className: badgeClasses('violet'), textContent: state.mirrorSyncing ? 'Syncing' : 'Synced' })
+            ]),
+            el('div', { className: 'p-3 rounded-xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] space-y-1.5 text-xs' }, [
+              el('div', { className: 'flex items-center justify-between' }, [
+                el('span', { className: 'text-zinc-500 dark:text-zinc-400', textContent: 'Target Folder' }),
+                el('span', { className: 'font-mono text-[11px] text-zinc-800 dark:text-zinc-200 truncate max-w-[170px]', textContent: state.mirrorFolder })
+              ]),
+              el('div', { className: 'flex items-center justify-between' }, [
+                el('span', { className: 'text-zinc-500 dark:text-zinc-400', textContent: 'Mirrored Notes' }),
+                el('span', { className: 'font-mono text-violet-600 dark:text-violet-300 font-semibold tabular-nums', textContent: `${state.mirrorFileCount} .md files` })
+              ]),
+              el('div', { className: 'flex items-center justify-between' }, [
+                el('span', { className: 'text-zinc-500 dark:text-zinc-400', textContent: 'Last Mirror Sweep' }),
+                el('span', { className: 'font-mono text-zinc-700 dark:text-zinc-300', textContent: state.mirrorLastSync })
+              ])
+            ]),
+            el('button', {
+              type: 'button',
+              disabled: state.mirrorSyncing,
+              className: 'w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-60 transition-colors focus:outline-none focus:ring-2 focus:ring-violet-400',
+              onClick: () => {
+                state.mirrorSyncing = true;
+                renderApp();
+                setTimeout(() => {
+                  state.mirrorSyncing = false;
+                  state.mirrorLastSync = 'Just now';
+                  state.mirrorFileCount = 142 + state.memories.length;
+                  state.auditLogs.unshift({
+                    id: `aud_${Date.now()}`,
+                    ts: new Date().toTimeString().slice(0, 8) + '.405',
+                    category: 'Mirror',
+                    actor: 'operator-ui',
+                    action: 'obsidian_mirror_sweep',
+                    target: state.mirrorFolder,
+                    status: '200 SYNCED',
+                    latencyMs: 11,
+                    detail: `notes=${state.mirrorFileCount}`
+                  });
+                  renderApp();
+                  showToast(`Mirrored ${state.mirrorFileCount} Markdown notes to Obsidian Vault`, 'success');
+                }, 950);
+              }
+            }, [
+              createIcon(ICONS.refresh, `w-3.5 h-3.5 ${state.mirrorSyncing ? 'animate-spin-once' : ''}`),
+              el('span', { textContent: state.mirrorSyncing ? 'Syncing Markdown Vault...' : 'Sync Now' })
+            ])
+          ]),
+
+          // Safety Guardrail Card
+          el('div', { className: 'p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 space-y-2' }, [
+            el('div', { className: 'flex items-center justify-between gap-2' }, [
+              el('div', {}, [
+                el('p', { className: 'text-xs font-semibold text-amber-900 dark:text-amber-200', textContent: 'AllowRemoteDelete Guardrail' }),
+                el('p', { className: 'text-[10px] text-amber-800/80 dark:text-amber-300/80', textContent: 'Default OFF · Blocks remote agent memory_delete calls' })
+              ]),
+              el('button', {
+                type: 'button',
+                role: 'switch',
+                'aria-checked': String(state.allowRemoteDelete),
+                'aria-label': 'Toggle AllowRemoteDelete safety guardrail',
+                className: `relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+                  state.allowRemoteDelete ? 'bg-rose-600' : 'bg-zinc-400 dark:bg-zinc-700'
+                }`,
+                onClick: () => {
+                  state.allowRemoteDelete = !state.allowRemoteDelete;
+                  renderApp();
+                  showToast(
+                    state.allowRemoteDelete ? 'Warning: AllowRemoteDelete enabled for MCP clients' : 'AllowRemoteDelete locked OFF (Safe Mode)',
+                    state.allowRemoteDelete ? 'warning' : 'success'
+                  );
+                }
+              }, [
+                el('span', {
+                  className: `pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                    state.allowRemoteDelete ? 'translate-x-4' : 'translate-x-0'
+                  }`
+                })
+              ])
+            ])
+          ])
+        ]);
+        topGrid.appendChild(mirrorCard);
+        wrap.appendChild(topGrid);
+
+        // One-Click Client Config Generator
+        const clientTabs = [
+          ['claude', 'Claude Desktop (stdio)'],
+          ['cursor', 'Cursor / Windsurf'],
+          ['antigravity', 'Antigravity (PAT / stdio)'],
+          ['gemini', 'Gemini Web (OAuth 2.1)'],
+          ['docker', 'Docker Compose']
+        ];
+        const snippet = getClientConfigSnippet(state.activeClientTab);
+
+        wrap.appendChild(
+          el('section', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-3' }, [
+            el('div', { className: 'flex flex-wrap items-center justify-between gap-2' }, [
+              el('div', {}, [
+                el('h3', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: 'One-Click Client Config Generator' }),
+                el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400', textContent: 'Live-generated from your selected Storage + Embedding providers above.' })
+              ]),
+              el('button', {
+                type: 'button',
+                className: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400',
+                onClick: () => copyText(snippet, 'Client config copied to clipboard')
+              }, [createIcon(ICONS.copy, 'w-3.5 h-3.5'), el('span', { textContent: 'Copy Config' })])
+            ]),
+            el('div', { className: 'flex flex-wrap gap-1.5 border-b border-zinc-200 dark:border-[#27272a] pb-2.5' },
+              clientTabs.map(([id, label]) => el('button', {
+                type: 'button',
+                className: `px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  state.activeClientTab === id
+                    ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/35'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#27272a] border border-transparent'
+                }`,
+                textContent: label,
+                onClick: () => {
+                  state.activeClientTab = id;
+                  renderApp();
+                }
+              }))
+            ),
+            el('pre', {
+              className: 'p-4 rounded-xl bg-zinc-950 text-indigo-200 border border-zinc-800 text-xs font-mono leading-relaxed overflow-x-auto',
+              textContent: snippet
+            })
+          ])
+        );
+
+        return wrap;
+      }
+
+      // =======================================================================
+      // 12. TAB 4: AUTH & CONNECTORS
+      // =======================================================================
+      function renderAuthTab() {
+        const wrap = el('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-4' });
+
+        // Left: OAuth 2.1 + PKCE Panel
+        const oauthCard = el('section', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-4' }, [
+          el('div', { className: 'flex items-center justify-between gap-2' }, [
+            el('div', {}, [
+              el('h3', { className: 'text-sm font-semibold text-zinc-900 dark:text-zinc-100', textContent: 'OAuth 2.1 + PKCE (S256) Gateway' }),
+              el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400', textContent: 'Built-in dynamic connector auth for Gemini Web & remote MCP clients.' })
+            ]),
+            el('span', { className: badgeClasses('emerald'), textContent: 'PKCE Required' })
+          ]),
+
+          el('div', { className: 'flex flex-wrap gap-1.5' }, [
+            el('span', { className: badgeClasses('indigo'), textContent: 'RFC 9728 Protected Resource' }),
+            el('span', { className: badgeClasses('indigo'), textContent: 'RFC 8414 Auth Server' }),
+            el('span', { className: badgeClasses('amber'), textContent: `Consent: ${state.consentStatus.toUpperCase()}` })
+          ]),
+
+          el('div', { className: 'space-y-2 p-3 rounded-xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-xs font-mono' }, [
+            el('div', { className: 'flex items-center justify-between gap-2' }, [
+              el('span', { className: 'text-zinc-500', textContent: 'MCP URL' }),
+              el('button', {
+                type: 'button',
+                className: 'text-indigo-600 dark:text-indigo-400 hover:underline truncate',
+                textContent: 'https://vaultra.example.com/mcp',
+                onClick: () => copyText('https://vaultra.example.com/mcp', 'MCP URL copied')
+              })
+            ]),
+            el('div', { className: 'flex items-center justify-between gap-2' }, [
+              el('span', { className: 'text-zinc-500', textContent: 'Client ID' }),
+              el('button', {
+                type: 'button',
+                className: 'text-zinc-800 dark:text-zinc-200 hover:underline',
+                textContent: state.oauthClientId,
+                onClick: () => copyText(state.oauthClientId, 'Client ID copied')
+              })
+            ])
+          ]),
+
+          state.oauthSecretRevealed ? el('div', { className: 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 space-y-1.5' }, [
+            el('div', { className: 'flex items-center justify-between text-xs' }, [
+              el('span', { className: 'font-semibold text-emerald-700 dark:text-emerald-300', textContent: 'One-Time Client Secret (Copy Now)' }),
+              el('button', {
+                type: 'button',
+                className: 'text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline',
+                textContent: 'Copy',
+                onClick: () => copyText(state.oauthSecretRevealed, 'New Client Secret copied')
+              })
+            ]),
+            el('p', { className: 'text-xs font-mono text-emerald-900 dark:text-emerald-200 break-all', textContent: state.oauthSecretRevealed })
+          ]) : null,
+
+          el('div', { className: 'flex flex-wrap items-center gap-2 pt-1' }, [
+            el('button', {
+              type: 'button',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors',
+              textContent: 'Rotate Secret (10m Grace)',
+              onClick: () => {
+                state.oauthSecretRevealed = `vlt_sec_grace_${Math.random().toString(36).slice(2, 14)}`;
+                renderApp();
+                showToast('Rotated secret with 10m dual-valid grace window', 'success');
+              }
+            }),
+            el('button', {
+              type: 'button',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition-colors',
+              textContent: 'Revoke Now',
+              onClick: () => {
+                state.oauthSecretRevealed = `vlt_sec_imm_${Math.random().toString(36).slice(2, 14)}`;
+                renderApp();
+                showToast('Previous secret revoked immediately; new secret issued', 'warning');
+              }
+            }),
+            state.consentStatus !== 'pending' ? el('button', {
+              type: 'button',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a] hover:bg-zinc-100 dark:hover:bg-[#27272a]',
+              textContent: 'Simulate Pending Consent',
+              onClick: () => {
+                state.consentStatus = 'pending';
+                state.consentDismissed = false;
+                renderApp();
+                showToast('Simulated new OAuth 2.1 consent request', 'info');
+              }
+            }) : null
+          ])
+        ]);
+
+        // Right: Static Bearer PATs
+        const patLabelInput = el('input', {
+          id: 'new-pat-label',
+          type: 'text',
+          placeholder: 'Agent label (e.g. Claude Code CLI)',
+          className: 'flex-1 px-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+
+        const patCard = el('section', { className: 'p-4 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] space-y-4' }, [
+          el('div', { className: 'flex items-center justify-between gap-2' }, [
+            el('div', {}, [
+              el('h3', { className: 'text-sm font-semibold text-zinc-900 dark:text-zinc-100', textContent: 'Personal Access Tokens (Bearer PAT)' }),
+              el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400', textContent: 'Supports vlt_live_* and optional cmm_live_* legacy compat tokens.' })
+            ]),
+            el('span', { className: badgeClasses('sky'), textContent: `${state.tokens.length} Active` })
+          ]),
+
+          el('form', {
+            className: 'flex items-center gap-2',
+            onSubmit: (e) => {
+              e.preventDefault();
+              const lbl = patLabelInput.value.trim() || 'Local CLI Agent';
+              const rand = Math.random().toString(36).slice(2, 6);
+              const rand2 = Math.random().toString(36).slice(2, 6);
+              state.tokens.unshift({
+                id: `pat_${Date.now()}`,
+                label: lbl,
+                prefix: `vlt_live_${rand}...${rand2}`,
+                scope: 'mcp:tools',
+                compat: false,
+                lastUsed: 'Just created',
+                created: '2026-12-25'
+              });
+              renderApp();
+              showToast(`Issued PAT vlt_live_${rand}...${rand2}`, 'success');
+            }
+          }, [
+            patLabelInput,
+            el('button', {
+              type: 'submit',
+              className: 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0',
+              textContent: 'Generate PAT'
+            })
+          ]),
+
+          el('div', { className: 'space-y-2' },
+            state.tokens.map((t) => el('div', { className: 'p-3 rounded-xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] flex items-center justify-between gap-2' }, [
+              el('div', { className: 'min-w-0 space-y-0.5' }, [
+                el('div', { className: 'flex items-center gap-1.5' }, [
+                  el('span', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate', textContent: t.label }),
+                  t.compat ? el('span', { className: badgeClasses('amber'), textContent: 'cmm_live_* compat' }) : null
+                ]),
+                el('p', { className: 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400', textContent: `${t.prefix} · ${t.scope} · Used ${t.lastUsed}` })
+              ]),
+              el('button', {
+                type: 'button',
+                className: 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/20 shrink-0',
+                textContent: 'Revoke',
+                onClick: () => {
+                  state.tokens = state.tokens.filter((x) => x.id !== t.id);
+                  renderApp();
+                  showToast(`Revoked PAT "${t.label}"`, 'warning');
+                }
+              })
+            ]))
+          )
+        ]);
+
+        wrap.appendChild(oauthCard);
+        wrap.appendChild(patCard);
+        return wrap;
+      }
+
+      // =======================================================================
+      // 13. TAB 5: AUDIT LOG
+      // =======================================================================
+      function renderAuditTab() {
+        const categories = ['All', 'MCP Tools', 'OAuth', 'Admin', 'Mirror', 'Denied/Error'];
+        const q = state.auditQuery.trim().toLowerCase();
+        const filtered = state.auditLogs.filter((row) => {
+          if (state.auditCategory !== 'All' && row.category !== state.auditCategory) return false;
+          if (!q) return true;
+          return (
+            row.actor.toLowerCase().includes(q) ||
+            row.action.toLowerCase().includes(q) ||
+            row.target.toLowerCase().includes(q) ||
+            row.detail.toLowerCase().includes(q)
+          );
+        });
+
+        const wrap = el('div', { className: 'space-y-3' });
+
+        // Filter bar + Export JSONL
+        wrap.appendChild(
+          el('div', { className: 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a]' }, [
+            el('div', { className: 'flex flex-wrap items-center gap-1' },
+              categories.map((cat) => el('button', {
+                type: 'button',
+                className: `px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                  state.auditCategory === cat
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#27272a]'
+                }`,
+                textContent: cat,
+                onClick: () => {
+                  state.auditCategory = cat;
+                  renderApp();
+                }
+              }))
+            ),
+            el('div', { className: 'flex items-center gap-2' }, [
+              el('input', {
+                type: 'text',
+                value: state.auditQuery,
+                placeholder: 'Filter audit stream...',
+                className: 'px-2.5 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500',
+                onInput: (e) => {
+                  state.auditQuery = e.target.value;
+                  renderApp();
+                }
+              }),
+              el('button', {
+                type: 'button',
+                className: 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-[#27272a] bg-zinc-50 dark:bg-[#09090b] hover:bg-zinc-100 dark:hover:bg-[#27272a]',
+                onClick: () => {
+                  const jsonl = filtered.map((r) => JSON.stringify(r)).join('\n');
+                  copyText(jsonl, `Exported ${filtered.length} JSONL audit records to clipboard`);
+                }
+              }, [createIcon(ICONS.download, 'w-3.5 h-3.5'), el('span', { textContent: 'Export JSONL' })])
+            ])
+          ])
+        );
+
+        // Monospace Terminal Table
+        const tbody = el('tbody', { className: 'divide-y divide-zinc-200 dark:divide-[#27272a] font-mono text-[11px]' },
+          filtered.map((r) => {
+            const statusTone = r.status.startsWith('4') ? 'rose' : r.status.startsWith('202') ? 'amber' : 'emerald';
+            return el('tr', { className: 'hover:bg-zinc-50 dark:hover:bg-[#09090b]/60 transition-colors' }, [
+              el('td', { className: 'px-3 py-2 text-zinc-500 dark:text-zinc-400 whitespace-nowrap tabular-nums', textContent: r.ts }),
+              el('td', { className: 'px-3 py-2 whitespace-nowrap' }, [el('span', { className: badgeClasses('zinc'), textContent: r.category })]),
+              el('td', { className: 'px-3 py-2 text-indigo-600 dark:text-indigo-300 whitespace-nowrap', textContent: r.actor }),
+              el('td', { className: 'px-3 py-2 font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap', textContent: r.action }),
+              el('td', { className: 'px-3 py-2 text-zinc-600 dark:text-zinc-300 max-w-[240px] truncate', textContent: r.target }),
+              el('td', { className: 'px-3 py-2 whitespace-nowrap' }, [el('span', { className: badgeClasses(statusTone), textContent: r.status })]),
+              el('td', { className: 'px-3 py-2 text-right text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap', textContent: `${r.latencyMs}ms` })
+            ]);
+          })
+        );
+
+        wrap.appendChild(
+          el('div', { className: 'rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] overflow-hidden' }, [
+            el('div', { className: 'overflow-x-auto' }, [
+              el('table', { className: 'w-full text-left border-collapse' }, [
+                el('thead', { className: 'bg-zinc-50 dark:bg-[#09090b] border-b border-zinc-200 dark:border-[#27272a] text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400' }, [
+                  el('tr', {}, [
+                    el('th', { className: 'px-3 py-2.5', textContent: 'Timestamp' }),
+                    el('th', { className: 'px-3 py-2.5', textContent: 'Category' }),
+                    el('th', { className: 'px-3 py-2.5', textContent: 'Actor' }),
+                    el('th', { className: 'px-3 py-2.5', textContent: 'Action' }),
+                    el('th', { className: 'px-3 py-2.5', textContent: 'Target' }),
+                    el('th', { className: 'px-3 py-2.5', textContent: 'Status' }),
+                    el('th', { className: 'px-3 py-2.5 text-right', textContent: 'Latency' })
+                  ])
+                ]),
+                tbody
+              ])
+            ])
+          ])
+        );
+
+        return wrap;
+      }
+
+      // =======================================================================
+      // 14. MODALS: Constellation V Brand Studio + Store Memory Modal (SecretGuard)
+      // =======================================================================
+      function closeModal() {
+        document.getElementById('modal-root').classList.add('hidden');
+      }
+
+      function openBrandStudioModal() {
+        const card = document.getElementById('modal-card');
+        card.className = 'w-full max-w-4xl rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]';
+
+        const sub = document.getElementById('modal-subtitle');
+        sub.textContent = 'Constellation V Identity System (-ra Creator Family)';
+        sub.classList.remove('hidden');
+        document.getElementById('modal-title').textContent = 'Vaultra MCP — Constellation V Logo Studio';
+
+        const body = document.getElementById('modal-body');
+        const activeConcept = LOGO_CONCEPTS[state.logoConcept];
+
+        // Size & Monochrome Showcase for Active Variant
+        const specimenRow = el('div', { className: 'p-4 rounded-2xl bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] flex flex-wrap items-center justify-between gap-4' }, [
+          el('div', { className: 'space-y-1' }, [
+            el('div', { className: 'flex items-center gap-1.5' }, [
+              el('span', { className: badgeClasses('indigo'), textContent: `Active: ${activeConcept.id}` }),
+              el('span', { className: badgeClasses('amber'), textContent: activeConcept.badge })
+            ]),
+            el('h4', { className: 'text-sm font-semibold text-zinc-900 dark:text-zinc-100 pt-0.5', textContent: activeConcept.name }),
+            el('p', { className: 'text-xs text-zinc-500 dark:text-zinc-400', textContent: 'Pluggable, Local-First Memory Vault for AI Agents.' })
+          ]),
+          el('div', { className: 'flex flex-wrap items-end gap-4' }, [
+            el('div', { className: 'flex flex-col items-center gap-1' }, [
+              el('div', { className: 'w-8 h-8 rounded bg-zinc-900 flex items-center justify-center' }, [buildLogoSvg(state.logoConcept, 16, 'color')]),
+              el('span', { className: 'text-[10px] font-mono text-zinc-500', textContent: '16px Favicon' })
+            ]),
+            el('div', { className: 'flex flex-col items-center gap-1' }, [
+              el('div', { className: 'w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center' }, [buildLogoSvg(state.logoConcept, 28, 'color')]),
+              el('span', { className: 'text-[10px] font-mono text-zinc-500', textContent: '28px Nav' })
+            ]),
+            el('div', { className: 'flex flex-col items-center gap-1' }, [
+              el('div', { className: 'w-20 h-20 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center' }, [buildLogoSvg(state.logoConcept, 64, 'color')]),
+              el('span', { className: 'text-[10px] font-mono text-zinc-500', textContent: '64px Hero' })
+            ]),
+            el('div', { className: 'flex flex-col items-center gap-1' }, [
+              el('div', { className: 'w-12 h-12 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center' }, [buildLogoSvg(state.logoConcept, 32, 'mono-dark')]),
+              el('span', { className: 'text-[10px] font-mono text-zinc-500', textContent: 'Mono Dark' })
+            ]),
+            el('div', { className: 'flex flex-col items-center gap-1' }, [
+              el('div', { className: 'w-12 h-12 rounded-xl bg-white border border-zinc-200 flex items-center justify-center' }, [buildLogoSvg(state.logoConcept, 32, 'mono-light')]),
+              el('span', { className: 'text-[10px] font-mono text-zinc-500', textContent: 'Mono Light' })
+            ])
+          ])
+        ]);
+
+        // Side-by-side 3 Constellation V variants on Dark & Light cards
+        const compareGrid = el('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-3' },
+          Object.values(LOGO_CONCEPTS).map((c) => {
+            const isSelected = state.logoConcept === c.id;
+            return el('div', {
+              className: `p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
+                isSelected
+                  ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/30'
+                  : 'border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#18181b]'
+              }`
+            }, [
+              el('div', { className: 'space-y-3' }, [
+                el('div', { className: 'flex items-center justify-between gap-1' }, [
+                  el('span', { className: badgeClasses(isSelected ? 'indigo' : 'zinc'), textContent: c.id }),
+                  el('span', { className: badgeClasses(c.id === 'V1' ? 'amber' : 'zinc'), textContent: c.badge })
+                ]),
+                // Dark + Light preview pair
+                el('div', { className: 'grid grid-cols-2 gap-2' }, [
+                  el('div', { className: 'h-20 rounded-xl bg-[#09090b] border border-zinc-800 flex flex-col items-center justify-center gap-1' }, [
+                    buildLogoSvg(c.id, 38, 'color'),
+                    el('span', { className: 'text-[9px] font-mono text-zinc-500', textContent: 'Obsidian' })
+                  ]),
+                  el('div', { className: 'h-20 rounded-xl bg-[#fafafa] border border-zinc-200 flex flex-col items-center justify-center gap-1' }, [
+                    buildLogoSvg(c.id, 38, 'color'),
+                    el('span', { className: 'text-[9px] font-mono text-zinc-500', textContent: 'Light' })
+                  ])
+                ]),
+                el('div', { className: 'space-y-1' }, [
+                  el('h5', { className: 'text-xs font-semibold text-zinc-900 dark:text-zinc-100', textContent: c.name }),
+                  el('p', { className: 'text-[11px] text-zinc-600 dark:text-zinc-300', textContent: c.tagline }),
+                  el('p', { className: 'text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed', textContent: c.rationale })
+                ])
+              ]),
+              el('button', {
+                type: 'button',
+                className: `w-full py-2 rounded-xl text-xs font-semibold transition-colors ${
+                  isSelected
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-zinc-100 dark:bg-[#27272a] hover:bg-indigo-600 hover:text-white text-zinc-800 dark:text-zinc-200'
+                }`,
+                textContent: isSelected ? 'Active Logo' : `Select ${c.id}`,
+                onClick: () => {
+                  state.logoConcept = c.id;
+                  syncLogos();
+                  openBrandStudioModal();
+                  showToast(`Switched active logo to ${c.name}`, 'success');
+                }
+              })
+            ]);
+          })
+        );
+
+        body.replaceChildren(specimenRow, compareGrid);
+        document.getElementById('modal-footer').replaceChildren(
+          el('button', {
+            type: 'button',
+            className: 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white',
+            textContent: 'Done',
+            onClick: closeModal
+          })
+        );
+        document.getElementById('modal-root').classList.remove('hidden');
+      }
+
+      function detectSecretLeak(text) {
+        const patterns = [
+          /sk-[A-Za-z0-9]{6,}/i,
+          /ghp_[A-Za-z0-9]{6,}/i,
+          /vlt_live_[A-Za-z0-9]{4,}/i,
+          /cmm_live_[A-Za-z0-9]{4,}/i,
+          /BEGIN PRIVATE KEY/i
+        ];
+        return patterns.some((re) => re.test(text));
+      }
+
+      function openStoreModal(existing = null, mode = 'new') {
+        const card = document.getElementById('modal-card');
+        card.className = 'w-full max-w-lg rounded-2xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-[#27272a] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]';
+
+        const sub = document.getElementById('modal-subtitle');
+        sub.textContent = mode === 'edit' ? 'Upsert Existing Memory' : mode === 'clone' ? 'Clone Memory Template' : 'New Vault Memory';
+        sub.classList.remove('hidden');
+        document.getElementById('modal-title').textContent = mode === 'edit' ? `Edit: ${existing.title}` : 'Store Memory';
+
+        const titleInput = el('input', {
+          type: 'text',
+          required: true,
+          value: existing ? (mode === 'clone' ? `${existing.title} (Copy)` : existing.title) : '',
+          placeholder: 'Concise memory title...',
+          className: 'w-full px-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+        const topicInput = el('input', {
+          type: 'text',
+          value: existing ? (mode === 'clone' ? `${existing.topic_key}-copy` : existing.topic_key) : '',
+          placeholder: 'e.g. sqlite-wal-tuning',
+          className: 'w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+        const catSelect = el('select', {
+          className: 'w-full px-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        }, ['architecture', 'decision', 'security', 'migration'].map((c) =>
+          el('option', { value: c, selected: existing ? existing.category === c : c === 'architecture', textContent: c })
+        ));
+        const repoInput = el('input', {
+          type: 'text',
+          value: existing ? existing.repo : 'vaultra-core',
+          className: 'w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+        const tagsInput = el('input', {
+          type: 'text',
+          value: existing ? existing.tags.join(', ') : 'local-first, rrf',
+          placeholder: 'Comma separated tags',
+          className: 'w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+        const linksInput = el('input', {
+          type: 'text',
+          value: existing ? existing.links.join(', ') : '',
+          placeholder: 'Comma separated [[wikilinks]] titles',
+          className: 'w-full px-3 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+        const contentInput = el('textarea', {
+          rows: '4',
+          placeholder: 'Write factual architectural context, decisions, or debugging findings. Tip: test SecretGuard by typing sk-demo123456 or vlt_live_demo...',
+          className: 'w-full px-3 py-2 rounded-lg text-xs bg-zinc-50 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+        });
+        contentInput.value = existing ? existing.content : '';
+
+        const secretWarning = el('div', { className: 'hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2' }, [
+          createIcon(ICONS.alert, 'w-4 h-4 shrink-0 text-rose-500'),
+          el('span', { textContent: 'SecretGuard Triggered: Potential API key or bearer token detected. Persistence is blocked until removed.' })
+        ]);
+
+        const saveBtn = el('button', {
+          type: 'button',
+          className: 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40',
+          textContent: mode === 'edit' ? 'Upsert Memory' : 'Persist Memory'
+        });
+
+        function checkSecretsLive() {
+          const combined = `${titleInput.value}\n${contentInput.value}\n${tagsInput.value}`;
+          const leak = detectSecretLeak(combined);
+          if (leak) {
+            secretWarning.classList.remove('hidden');
+            saveBtn.disabled = true;
+          } else {
+            secretWarning.classList.add('hidden');
+            saveBtn.disabled = false;
+          }
+        }
+        titleInput.addEventListener('input', checkSecretsLive);
+        contentInput.addEventListener('input', checkSecretsLive);
+        tagsInput.addEventListener('input', checkSecretsLive);
+
+        saveBtn.addEventListener('click', () => {
+          const title = titleInput.value.trim();
+          const content = contentInput.value.trim();
+          if (!title || !content) {
+            showToast('Title and Content are required', 'error');
+            return;
+          }
+          const tags = tagsInput.value.split(',').map((s) => s.trim()).filter(Boolean);
+          const links = linksInput.value.split(',').map((s) => s.trim()).filter(Boolean);
+          const nowStr = '2026-12-25 13:45 WIB';
+
+          if (mode === 'edit' && existing) {
+            existing.title = title;
+            existing.topic_key = topicInput.value.trim() || existing.topic_key;
+            existing.category = catSelect.value;
+            existing.repo = repoInput.value.trim() || 'vaultra-core';
+            existing.tags = tags;
+            existing.links = links;
+            existing.content = content;
+            existing.summary = content.slice(0, 120) + (content.length > 120 ? '...' : '');
+            existing.updatedAt = nowStr;
+          } else {
+            const newId = `vlt_${Math.random().toString(16).slice(2, 10)}-4000-8000-000000000001`;
+            state.memories.unshift({
+              id: newId,
+              namespace: 'default',
+              qdrantNamespace: 'agent_hub_memory',
+              obsidianNamespace: 'Vaultra/Architecture',
+              title,
+              summary: content.slice(0, 120) + (content.length > 120 ? '...' : ''),
+              content,
+              category: catSelect.value,
+              repo: repoInput.value.trim() || 'vaultra-core',
+              topic_key: topicInput.value.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+              tags,
+              links,
+              score: 0.99,
+              createdAt: nowStr,
+              updatedAt: nowStr,
+              source: 'operator-ui'
+            });
+            state.selectedMemoryId = newId;
+            state.mirrorFileCount = 142 + state.memories.length;
+          }
+          closeModal();
+          state.activeTab = 'explorer';
+          renderApp();
+          showToast(mode === 'edit' ? 'Memory upserted & mirrored' : 'Memory persisted & embedded', 'success');
+        });
+
+        const body = document.getElementById('modal-body');
+        body.replaceChildren(
+          secretWarning,
+          el('div', { className: 'space-y-3' }, [
+            el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: 'Title' }), titleInput]),
+            el('div', { className: 'grid grid-cols-2 gap-2.5' }, [
+              el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: 'Topic Key (Upsert)' }), topicInput]),
+              el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: 'Category' }), catSelect])
+            ]),
+            el('div', { className: 'grid grid-cols-2 gap-2.5' }, [
+              el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: 'Repo / Vault Source' }), repoInput]),
+              el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: 'Tags' }), tagsInput])
+            ]),
+            el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: '[[Wikilinks]]' }), linksInput]),
+            el('div', {}, [el('label', { className: 'block text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-1', textContent: 'Content (Markdown)' }), contentInput])
+          ])
+        );
+
+        document.getElementById('modal-footer').replaceChildren(
+          el('button', {
+            type: 'button',
+            className: 'px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-[#27272a]',
+            textContent: 'Cancel',
+            onClick: closeModal
+          }),
+          saveBtn
+        );
+        document.getElementById('modal-root').classList.remove('hidden');
+        checkSecretsLive();
+      }
+
+      // =======================================================================
+      // 15. Main Render & Event Wiring
+      // =======================================================================
+      function renderApp() {
+        syncTheme();
+        syncLogos();
+        syncHeaderPresetsAndStates();
+        syncSidebarNav();
+        syncConsentBanner();
+        syncStatusBar();
+
+        const container = document.getElementById('main-container');
+        const uxPanel = renderUxStatePanel();
+        if (uxPanel) {
+          container.replaceChildren(uxPanel);
+          return;
+        }
+
+        if (state.activeTab === 'overview') {
+          container.replaceChildren(renderOverviewTab());
+        } else if (state.activeTab === 'explorer') {
+          container.replaceChildren(renderExplorerTab());
+        } else if (state.activeTab === 'providers') {
+          container.replaceChildren(renderProvidersTab());
+        } else if (state.activeTab === 'auth') {
+          container.replaceChildren(renderAuthTab());
+        } else {
+          container.replaceChildren(renderAuditTab());
+        }
+      }
+
+      function toggleMobileSidebar(open) {
+        state.mobileSidebarOpen = open;
+        const sidebar = document.getElementById('left-sidebar');
+        const backdrop = document.getElementById('mobile-sidebar-backdrop');
+        if (open) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+
+      // Bind static controls
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        syncTheme();
+      });
+      document.getElementById('btn-login-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        syncTheme();
+      });
+
+      document.getElementById('btn-brand-studio').addEventListener('click', openBrandStudioModal);
+      document.getElementById('btn-header-brand').addEventListener('click', openBrandStudioModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('modal-root').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-root') closeModal();
+      });
+
+      document.querySelectorAll('.logo-pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.logoConcept = btn.dataset.logoPill;
+          syncLogos();
+          showToast(`Logo switched to ${LOGO_CONCEPTS[state.logoConcept].name}`, 'info');
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchPreset(btn.dataset.presetBtn));
+      });
+
+      document.querySelectorAll('.ui-state-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.uiState = btn.dataset.uiState;
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.navTab;
+          toggleMobileSidebar(false);
+          renderApp();
+        });
+      });
+
+      document.getElementById('btn-mobile-sidebar').addEventListener('click', () => {
+        toggleMobileSidebar(!state.mobileSidebarOpen);
+      });
+      document.getElementById('mobile-sidebar-backdrop').addEventListener('click', () => {
+        toggleMobileSidebar(false);
+      });
+
+      document.getElementById('btn-sidebar-store').addEventListener('click', () => openStoreModal());
+
+      // OAuth Consent Banner actions
+      document.getElementById('btn-banner-approve').addEventListener('click', () => {
+        state.consentStatus = 'approved';
+        state.auditLogs.unshift({
+          id: `aud_${Date.now()}`,
+          ts: new Date().toTimeString().slice(0, 8) + '.712',
+          category: 'OAuth',
+          actor: 'operator-ui',
+          action: 'oauth_consent_approved',
+          target: 'Gemini Web Custom Connector',
+          status: '200 APPROVED',
+          latencyMs: 4,
+          detail: 'pkce=S256 scope=mcp:tools'
+        });
+        renderApp();
+        showToast('OAuth 2.1 consent approved for Gemini Web Custom Connector', 'success');
+      });
+      document.getElementById('btn-banner-deny').addEventListener('click', () => {
+        state.consentStatus = 'denied';
+        state.auditLogs.unshift({
+          id: `aud_${Date.now()}`,
+          ts: new Date().toTimeString().slice(0, 8) + '.719',
+          category: 'Denied/Error',
+          actor: 'operator-ui',
+          action: 'oauth_consent_denied',
+          target: 'Gemini Web Custom Connector',
+          status: '403 DENIED',
+          latencyMs: 3,
+          detail: 'operator_rejected'
+        });
+        renderApp();
+        showToast('OAuth 2.1 consent denied', 'warning');
+      });
+      document.getElementById('btn-banner-details').addEventListener('click', () => {
+        state.activeTab = 'auth';
+        renderApp();
+      });
+      document.getElementById('btn-banner-dismiss').addEventListener('click', () => {
+        state.consentDismissed = true;
+        syncConsentBanner();
+      });
+
+      // Login Gate Overlay
+      document.getElementById('btn-login-gate-preview').addEventListener('click', () => {
+        syncLogos();
+        document.getElementById('login-error-msg').classList.add('hidden');
+        document.getElementById('login-gate-overlay').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-login-gate').addEventListener('click', () => {
+        document.getElementById('login-gate-overlay').classList.add('hidden');
+      });
+      document.getElementById('login-gate-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pass = document.getElementById('login-passphrase').value;
+        const err = document.getElementById('login-error-msg');
+        if (pass.trim().length < 6) {
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        document.getElementById('login-gate-overlay').classList.add('hidden');
+        showToast('Vault Console unlocked via Owner Passphrase', 'success');
+      });
+
+      // Close searchable repo dropdown on outside click
+      document.addEventListener('click', () => {
+        if (state.repoDropdownOpen) {
+          state.repoDropdownOpen = false;
+          renderApp();
+        }
+      });
+
+      // Global Keyboard Shortcuts ('/' Search, 'N' Store, 'Esc' Close)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('modal-root').classList.contains('hidden')) {
+            closeModal();
+            return;
+          }
+          if (!document.getElementById('login-gate-overlay').classList.contains('hidden')) {
+            document.getElementById('login-gate-overlay').classList.add('hidden');
+            return;
+          }
+          if (state.repoDropdownOpen) {
+            state.repoDropdownOpen = false;
+            renderApp();
+          }
+          return;
+        }
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (!document.getElementById('modal-root').classList.contains('hidden')) return;
+
+        if (e.key === '/') {
+          e.preventDefault();
+          state.activeTab = 'explorer';
+          renderApp();
+          setTimeout(() => {
+            const inp = document.getElementById('explorer-search-input');
+            if (inp) inp.focus();
+          }, 20);
+        } else if (e.key === 'n' || e.key === 'N') {
+          e.preventDefault();
+          openStoreModal();
+        }
+      });
+
+      // Initial render
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
