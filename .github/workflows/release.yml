@@ -114,11 +114,17 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          gh release create "${TAG_NAME}" dist/* \
-            --title "Vaultra MCP ${TAG_NAME}" \
-            --generate-notes
+          if gh release view "${TAG_NAME}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" dist/* --repo "${REPO}" --clobber
+          else
+            gh release create "${TAG_NAME}" dist/* \
+              --repo "${REPO}" \
+              --title "Vaultra MCP ${TAG_NAME}" \
+              --generate-notes
+          fi
 
   publish-docker:
     name: Publish Container Image to GHCR
@@ -154,5 +160,14 @@ jobs:
             TAGS+=(-t "${IMAGE}:${VERSION_TAG}" -t "${IMAGE}:latest")
           fi
 
-          docker build -f deploy/Dockerfile "${TAGS[@]}" .
-          docker push --all-tags "${IMAGE}"
+          docker buildx build \
+            -f deploy/Dockerfile \
+            --provenance=false \
+            --sbom=false \
+            --label "org.opencontainers.image.source=https://github.com/${REPO_RAW}" \
+            --label "org.opencontainers.image.description=Vaultra MCP - Pluggable, Local-First Memory Vault for AI Agents" \
+            --label "org.opencontainers.image.licenses=Apache-2.0" \
+            --label "org.opencontainers.image.revision=${SHORT_SHA}" \
+            "${TAGS[@]}" \
+            --push \
+            .
