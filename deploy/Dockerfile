@@ -11,7 +11,7 @@ COPY frontend/ frontend/
 RUN npm --prefix frontend run build
 
 # Stage 2: Restore & publish .NET 10 server
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS backend-build
 WORKDIR /src
 
 COPY global.json Directory.Build.props VaultraMcp.slnx ./
