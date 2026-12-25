@@ -19,6 +19,7 @@
   <img alt="MCP 1.4.2" src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-f59e0b.svg" />
   <img alt="SvelteKit 3 / Svelte 5" src="https://img.shields.io/badge/Dashboard-SvelteKit%203%20%2F%20Svelte%205-818cf8.svg" />
   <a href="https://kevinap29.github.io/vaultra/demo/"><img alt="Live Demo" src="https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20UI-10b981.svg" /></a>
+  <a href="https://glama.ai/mcp/servers/kevinap29/vaultra"><img alt="Glama MCP Server" src="https://glama.ai/mcp/servers/kevinap29/vaultra/badges/score.svg" /></a>
   <a href="https://github.com/sponsors/kevinap29"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" /></a>
 </p>
 
@@ -199,7 +200,8 @@ dotnet test VaultraMcp.slnx -c Release --no-build
 
 ---
 
-## Documentation
+## Documentation & Directory
+- [Glama MCP Server Listing](https://glama.ai/mcp/servers/kevinap29/vaultra) — browse Vaultra's MCP tools, check its quality score, or test it online with [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 - [Documentation Website & Interactive Demo](https://kevinap29.github.io/vaultra/)
 - [Changelog](CHANGELOG.md) ([Web Changelog](https://kevinap29.github.io/vaultra/changelog/))
 - [Step-by-Step Installation Guide (EN)](docs/INSTALLATION.md) · [Panduan Instalasi (ID)](docs/INSTALLATION.id.md)
