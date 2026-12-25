@@ -6,7 +6,7 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>Shared engine, domain rules, VSA slices, OAuth 2.1 security, and MCP tools for Vaultra MCP.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

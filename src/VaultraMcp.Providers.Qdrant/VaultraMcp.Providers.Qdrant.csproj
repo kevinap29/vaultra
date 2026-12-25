@@ -6,7 +6,7 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>Qdrant REST storage provider with standard and legacy-qdrant-flat compatibility profiles.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

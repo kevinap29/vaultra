@@ -8,7 +8,7 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>Pluggable, local-first &amp; self-hostable MCP Memory Server and Operator Dashboard.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
   </PropertyGroup>
 

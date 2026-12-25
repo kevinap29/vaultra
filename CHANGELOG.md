@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Operator Dashboard (`frontend/` — SvelteKit 3.7 / Svelte 5.63 / Tailwind v4):**
   - **Vaultra MCP** identity with **Constellation V (`V3`)** logo, Obsidian Zinc + Indigo + Archival Amber palette, dark/light mode, live version display, SSE `/admin/api/events`, and 5 tabs (`Overview`, `Explorer`, `Providers & Setup` with 6-client snippet generator, `Auth & Connectors`, `Audit Log`).
 - **Open-Source Packaging & Bilingual Docs:**
-  - 3-stage `deploy/Dockerfile`, `deploy/docker-compose.yml` (`sqlite` / `qdrant` / `ollama` profiles), `deploy/systemd/vaultra-mcp.service`, SHA-pinned `.github/workflows/{ci,release}.yml`, MIT License, bilingual `README.md` / `README.id.md`, and step-by-step `docs/INSTALLATION.md` / `docs/INSTALLATION.id.md`.
+  - 3-stage `deploy/Dockerfile`, `deploy/docker-compose.yml` (`sqlite` / `qdrant` / `ollama` profiles), `deploy/systemd/vaultra-mcp.service`, SHA-pinned `.github/workflows/{ci,release}.yml`, Apache-2.0 License, bilingual `README.md` / `README.id.md`, and step-by-step `docs/INSTALLATION.md` / `docs/INSTALLATION.id.md`.
 
 [Unreleased]: https://github.com/kevinap29/vaultra-mcp/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/kevinap29/vaultra-mcp/releases/tag/v1.0.0

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6366f1.svg" /></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-6366f1.svg" /></a>
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-6366f1.svg" />
   <img alt="MCP 1.4.2" src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-f59e0b.svg" />
   <img alt="SvelteKit 3 / Svelte 5" src="https://img.shields.io/badge/Dashboard-SvelteKit%203%20%2F%20Svelte%205-818cf8.svg" />
@@ -179,4 +179,4 @@ dotnet test VaultraMcp.slnx -c Release --no-build
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution details.

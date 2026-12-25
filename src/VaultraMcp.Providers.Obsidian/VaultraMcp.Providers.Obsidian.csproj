@@ -6,7 +6,7 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>Obsidian and Markdown vault primary store and one-way mirror provider for Vaultra MCP.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

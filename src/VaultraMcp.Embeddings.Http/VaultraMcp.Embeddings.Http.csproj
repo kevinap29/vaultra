@@ -6,7 +6,7 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>HTTP and lexical-only embedding providers (Ollama, OpenAI-compatible, Gemini, None) for Vaultra MCP.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

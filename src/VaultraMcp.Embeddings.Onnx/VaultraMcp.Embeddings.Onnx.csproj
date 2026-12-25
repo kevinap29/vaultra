@@ -6,7 +6,7 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>Local offline ONNX INT8 embedding provider for Vaultra MCP.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

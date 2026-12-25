@@ -6,6 +6,6 @@
     <Product>Vaultra MCP</Product>
     <Company>Vaultra MCP Contributors</Company>
     <Description>Pure public plugin contracts for Vaultra MCP storage, mirrors, and embedding providers.</Description>
-    <Copyright>MIT License</Copyright>
+    <Copyright>Apache-2.0 License</Copyright>
   </PropertyGroup>
 </Project>
