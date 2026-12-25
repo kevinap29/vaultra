@@ -1,0 +1,79 @@
+name: Bug Report
+description: Report a reproducible bug or unexpected behavior in Vaultra MCP.
+title: "[Bug]: "
+labels:
+  - bug
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Security & Privacy Warning:**
+        > - **NEVER** post secrets, API keys, PATs (`vlt_live_*` / `cmm_live_*`), passphrase hashes, OAuth client secrets, or private vault contents in public issues.
+        > - Found a **security vulnerability**? Do **NOT** open a public issue — report it privately via [GitHub Private Vulnerability Reporting](https://github.com/kevinap29/vaultra/security/advisories/new).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which part of Vaultra MCP is affected?
+      options:
+        - CLI / Binary (vaultra)
+        - Storage (SQLite / Qdrant / Obsidian)
+        - Embeddings (ONNX / Ollama / OpenAI / Gemini)
+        - MCP Transport (--stdio / Streamable HTTP)
+        - OAuth 2.1 / Auth / SecretGuard
+        - Operator Dashboard (frontend/)
+        - Installers / Self-Update
+        - Docs Website (website/)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vaultra Version
+      description: Run `vaultra --version` or provide the release tag / commit SHA / Docker image tag.
+      placeholder: e.g. v1.0.0 or ghcr.io/kevinap29/vaultra:1.0.0
+    validations:
+      required: true
+  - type: input
+    id: os_arch
+    attributes:
+      label: OS & Architecture
+      description: Operating system and CPU architecture where the issue occurred.
+      placeholder: e.g. Ubuntu 24.04 x64, Windows 11 x64, macOS arm64
+    validations:
+      required: true
+  - type: input
+    id: providers
+    attributes:
+      label: Storage & Embedding Providers
+      description: Active storage backend, optional mirror, and embedding provider configuration.
+      placeholder: e.g. sqlite + onnx (bge-small-en-v1.5), qdrant + ollama, obsidian (Mode A)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Clear, minimal steps to reproduce the issue.
+      placeholder: |
+        1. Run `vaultra ...`
+        2. Send MCP request / open dashboard route ...
+        3. Observe error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / Sanitized Logs
+      description: Describe what happened and paste sanitized `stderr` or HTTP status logs (redact all tokens, URLs with secrets, and private memory content).
+      render: text
+    validations:
+      required: true
