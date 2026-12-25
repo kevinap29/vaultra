@@ -122,7 +122,7 @@ jobs:
           else
             gh release create "${TAG_NAME}" dist/* \
               --repo "${REPO}" \
-              --title "Vaultra MCP ${TAG_NAME}" \
+              --title "${TAG_NAME}" \
               --generate-notes
           fi
 
