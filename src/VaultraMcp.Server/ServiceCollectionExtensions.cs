@@ -58,6 +58,8 @@ public static class ServiceCollectionExtensions
                 .AddInterceptors(interceptor);
         });
         services.AddSingleton<DbFirstSchemaInitializer>();
+        services.AddSingleton<ControlPlaneCleanupService>();
+        services.AddHostedService(sp => sp.GetRequiredService<ControlPlaneCleanupService>());
 
         // --- Custom Lightweight Mediator + FluentValidation ---
         services.AddScoped<IMediator, Mediator>();
@@ -95,7 +97,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOAuth21Service, OAuth21Service>();
         services.AddScoped<VaultraMcpTools>();
 
-        // --- Named HttpClients with PooledConnectionLifetime for Singleton Providers ---
+        // --- Named HttpClients with PooledConnectionLifetime & AllowAutoRedirect=false for Singleton Providers ---
         services.AddHttpClient(QdrantHttpClientName, (sp, client) =>
         {
             var qdrant = sp.GetRequiredService<IOptions<VaultraOptions>>().Value.Storage.Qdrant;
@@ -106,25 +108,41 @@ public static class ServiceCollectionExtensions
             {
                 client.DefaultRequestHeaders.TryAddWithoutValidation("api-key", qdrant.ApiKey.Trim());
             }
-        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            AllowAutoRedirect = false
+        });
 
         services.AddHttpClient(OllamaHttpClientName, (sp, client) =>
         {
             var ollama = sp.GetRequiredService<IOptions<VaultraOptions>>().Value.Embedding.Ollama;
             client.Timeout = TimeSpan.FromSeconds(Math.Clamp(ollama.TimeoutSeconds, 5, 120));
-        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            AllowAutoRedirect = false
+        });
 
         services.AddHttpClient(OpenAiHttpClientName, (sp, client) =>
         {
             var openAi = sp.GetRequiredService<IOptions<VaultraOptions>>().Value.Embedding.OpenAi;
             client.Timeout = TimeSpan.FromSeconds(Math.Clamp(openAi.TimeoutSeconds, 5, 120));
-        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            AllowAutoRedirect = false
+        });
 
         services.AddHttpClient(GeminiHttpClientName, (sp, client) =>
         {
             var gemini = sp.GetRequiredService<IOptions<VaultraOptions>>().Value.Embedding.Gemini;
             client.Timeout = TimeSpan.FromSeconds(Math.Clamp(gemini.TimeoutSeconds, 5, 120));
-        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            AllowAutoRedirect = false
+        });
 
         // --- Pluggable Embedding Provider (Singleton) ---
         services.AddSingleton<IEmbeddingProvider>(sp =>

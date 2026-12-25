@@ -101,8 +101,11 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.True(healthJson.GetProperty("storageHealthy").GetBoolean());
         Assert.True(healthJson.GetProperty("mirrorEnabled").GetBoolean());
 
-        // 1b. Unauthenticated /admin/api/auth/me exposes live appVersion for LoginGate
-        var anonMe = await client.GetFromJsonAsync<JsonElement>("/admin/api/auth/me");
+        // 1b. Unauthenticated /admin/api/auth/me exposes live appVersion for LoginGate and Cache-Control: no-store
+        var anonMeResp = await client.GetAsync("/admin/api/auth/me");
+        Assert.Equal(HttpStatusCode.OK, anonMeResp.StatusCode);
+        Assert.Contains("no-store", anonMeResp.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        var anonMe = await anonMeResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(anonMe.GetProperty("authenticated").GetBoolean());
         Assert.Equal(VaultraVersion.Current, anonMe.GetProperty("appVersion").GetString());
 
@@ -171,6 +174,9 @@ public sealed class HttpServerAndOAuth21Tests
         var authPage = await client.GetAsync(authUrl);
         Assert.Equal(HttpStatusCode.OK, authPage.StatusCode);
         Assert.Equal("same-origin", authPage.Headers.GetValues("Referrer-Policy").Single());
+        var consentCsp = authPage.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("base-uri 'self'", consentCsp);
+        Assert.Contains("form-action 'self'", consentCsp);
         var pollCookies = authPage.Headers.GetValues("Set-Cookie").ToArray();
         Assert.Contains(pollCookies, c => c.Contains("vlt_oauth_poll=", StringComparison.Ordinal) &&
                                           c.Contains("samesite=strict", StringComparison.OrdinalIgnoreCase) &&
@@ -307,10 +313,18 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Equal(HttpStatusCode.OK, authPage.StatusCode);
         var reqId = ExtractReqId(await authPage.Content.ReadAsStringAsync());
 
-        var loginResp = await client.PostAsJsonAsync("/admin/api/auth/login", new { passphrase = VaultraTestWebAppFactory.TestPassphrase });
+        var loginResp = await SendSameOriginJsonAsync(
+            client,
+            HttpMethod.Post,
+            "/admin/api/auth/login",
+            new { passphrase = VaultraTestWebAppFactory.TestPassphrase });
         Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
 
-        var approveApi = await client.PostAsJsonAsync($"/admin/api/oauth/requests/{reqId}/approve", new { reason = "Live Dashboard test" });
+        var approveApi = await SendSameOriginJsonAsync(
+            client,
+            HttpMethod.Post,
+            $"/admin/api/oauth/requests/{reqId}/approve",
+            new { reason = "Live Dashboard test" });
         Assert.Equal(HttpStatusCode.OK, approveApi.StatusCode);
 
         // Fire 5 concurrent polls — SQLite BEGIN IMMEDIATE must serialize code minting to strictly 1 code
@@ -338,9 +352,14 @@ public sealed class HttpServerAndOAuth21Tests
         // 1. Unauthenticated overview returns 401
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/admin/api/overview")).StatusCode);
 
-        // 2. Login + SameSite=Strict cookie + /auth/me
-        var loginResp = await client.PostAsJsonAsync("/admin/api/auth/login", new { passphrase = VaultraTestWebAppFactory.TestPassphrase });
+        // 2. Login + SameSite=Strict cookie + Cache-Control: no-store + /auth/me
+        var loginResp = await SendSameOriginJsonAsync(
+            client,
+            HttpMethod.Post,
+            "/admin/api/auth/login",
+            new { passphrase = VaultraTestWebAppFactory.TestPassphrase });
         Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
+        Assert.Contains("no-store", loginResp.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(loginResp.Headers.GetValues("Set-Cookie"), c =>
             c.Contains("vlt_admin_session=", StringComparison.Ordinal) &&
             c.Contains("samesite=strict", StringComparison.OrdinalIgnoreCase));
@@ -360,7 +379,7 @@ public sealed class HttpServerAndOAuth21Tests
         }
 
         // 4. Create memory via Admin API -> triggers mirror write automatically!
-        var createMemResp = await client.PostAsJsonAsync("/admin/api/memories", new
+        var createMemResp = await SendSameOriginJsonAsync(client, HttpMethod.Post, "/admin/api/memories", new
         {
             @namespace = "default",
             collection = "default",
@@ -396,7 +415,7 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Equal(VaultraVersion.Current, providers.GetProperty("appVersion").GetString());
         Assert.Equal(5, providers.GetProperty("embeddingPresets").GetArrayLength());
 
-        var syncResp = await client.PostAsJsonAsync("/admin/api/providers/mirror/sync", new { @namespace = "default" });
+        var syncResp = await SendSameOriginJsonAsync(client, HttpMethod.Post, "/admin/api/providers/mirror/sync", new { @namespace = "default" });
         Assert.Equal(HttpStatusCode.OK, syncResp.StatusCode);
         var syncJson = await syncResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(1, syncJson.GetProperty("skippedCount").GetInt32());
@@ -411,13 +430,13 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Equal("vlt_live_", connector.GetProperty("tokenPrefix").GetString());
 
         // 6. Rotate OAuth secret (grace_10m)
-        var rotateResp = await client.PostAsJsonAsync("/admin/api/oauth/rotate-secret", new { mode = "grace_10m" });
+        var rotateResp = await SendSameOriginJsonAsync(client, HttpMethod.Post, "/admin/api/oauth/rotate-secret", new { mode = "grace_10m" });
         Assert.Equal(HttpStatusCode.OK, rotateResp.StatusCode);
         var rotateJson = await rotateResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.StartsWith("vlt_sec_", rotateJson.GetProperty("newClientSecret").GetString());
 
         // 7. Create native Static PAT (vlt_live_*) AND test opt-in legacy PAT (cmm_live_*) on /mcp!
-        var patResp = await client.PostAsJsonAsync("/admin/api/tokens/pat", new { label = "CLI Agent", expiresInDays = 30 });
+        var patResp = await SendSameOriginJsonAsync(client, HttpMethod.Post, "/admin/api/tokens/pat", new { label = "CLI Agent", expiresInDays = 30 });
         Assert.Equal(HttpStatusCode.Created, patResp.StatusCode);
         var patJson = await patResp.Content.ReadFromJsonAsync<JsonElement>();
         var vltPat = patJson.GetProperty("plaintextToken").GetString()!;
@@ -460,12 +479,12 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Contains(VaultraConstants.ErrorCodes.SecretBlocked, blocked.GetProperty("content")[0].GetProperty("text").GetString());
 
         // 9. Toggle AllowRemoteDelete, preview & confirm forget over /mcp; unknown Admin DELETE returns 404 NOT_FOUND
-        var missingDeleteResp = await client.DeleteAsync("/admin/api/memories/00000000-0000-5000-8000-000000000099?namespace=default");
+        var missingDeleteResp = await SendSameOriginAsync(client, HttpMethod.Delete, "/admin/api/memories/00000000-0000-5000-8000-000000000099?namespace=default");
         Assert.Equal(HttpStatusCode.NotFound, missingDeleteResp.StatusCode);
         var missingDeleteJson = await missingDeleteResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(VaultraConstants.ErrorCodes.NotFound, missingDeleteJson.GetProperty("errorCode").GetString());
 
-        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/admin/api/settings/remote-delete", new { allowRemoteDelete = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendSameOriginJsonAsync(client, HttpMethod.Put, "/admin/api/settings/remote-delete", new { allowRemoteDelete = true })).StatusCode);
         var forgetPreview = await CallMcpToolAsync(client, vltPat, "memory_forget", new { point_id = createdId, confirm = false });
         Assert.Contains("confirmation_required", forgetPreview.GetProperty("content")[0].GetProperty("text").GetString());
 
@@ -535,6 +554,29 @@ public sealed class HttpServerAndOAuth21Tests
 
         return JsonDocument.Parse(raw).RootElement.GetProperty("result").Clone();
     }
+
+    internal static Task<HttpResponseMessage> SendSameOriginJsonAsync(
+        HttpClient client,
+        HttpMethod method,
+        string requestUri,
+        object? payload = null)
+    {
+        var req = new HttpRequestMessage(method, requestUri);
+        req.Headers.Add("Origin", VaultraTestWebAppFactory.PublicOrigin);
+        req.Headers.Add("Sec-Fetch-Site", "same-origin");
+        if (payload is not null)
+        {
+            req.Content = JsonContent.Create(payload);
+        }
+
+        return client.SendAsync(req);
+    }
+
+    internal static Task<HttpResponseMessage> SendSameOriginAsync(
+        HttpClient client,
+        HttpMethod method,
+        string requestUri) =>
+        SendSameOriginJsonAsync(client, method, requestUri, payload: null);
 
     private static string ExtractReqId(string html)
     {

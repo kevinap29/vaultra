@@ -103,13 +103,18 @@ public static class HttpRequestContextHelper
 
     public static bool IsSameOriginRequest(HttpContext context, VaultraOptions options)
     {
+        var hasPositiveSignal = false;
+
         if (context.Request.Headers.TryGetValue("Sec-Fetch-Site", out var fetchSiteValues) && fetchSiteValues.Count > 0)
         {
             foreach (var rawFetchSite in fetchSiteValues)
             {
                 var fetchSite = rawFetchSite?.Trim();
-                if (!string.Equals(fetchSite, "same-origin", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(fetchSite, "none", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(fetchSite, "same-origin", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasPositiveSignal = true;
+                }
+                else if (!string.Equals(fetchSite, "none", StringComparison.OrdinalIgnoreCase))
                 {
                     return false;
                 }
@@ -124,7 +129,11 @@ public static class HttpRequestContextHelper
             allowedOrigins.Add(publicOrigin);
         }
 
-        if (context.Request.Host.HasValue)
+        // Only auto-trust Request.Host when PublicBaseUrl is unset,
+        // or when the direct TCP peer is loopback AND Request.Host is a loopback host.
+        if (context.Request.Host.HasValue &&
+            (string.IsNullOrWhiteSpace(options.PublicBaseUrl) ||
+             (DirectPeerIsLoopback(context) && IsLoopbackHost(context.Request.Host.Host))))
         {
             var scheme = IsSecureRequest(context, options.TrustProxyHeaders)
                 ? Uri.UriSchemeHttps
@@ -145,6 +154,8 @@ public static class HttpRequestContextHelper
                 {
                     return false;
                 }
+
+                hasPositiveSignal = true;
             }
         }
 
@@ -157,10 +168,90 @@ public static class HttpRequestContextHelper
                 {
                     return false;
                 }
+
+                hasPositiveSignal = true;
             }
         }
 
+        return hasPositiveSignal;
+    }
+
+    /// <summary>
+    /// Validates the <c>Origin</c> header for Streamable HTTP <c>/mcp</c> requests.
+    /// Absent <c>Origin</c> headers (non-browser CLI/desktop MCP clients) are permitted;
+    /// present <c>Origin</c> headers must match the configured <see cref="VaultraOptions.PublicBaseUrl"/>
+    /// or a loopback HTTP origin when the direct peer is loopback.
+    /// </summary>
+    public static bool IsAllowedMcpOrigin(HttpContext context, VaultraOptions options)
+    {
+        if (!context.Request.Headers.TryGetValue("Origin", out var originValues) || originValues.Count == 0)
+        {
+            return true;
+        }
+
+        var publicOrigin = TryNormalizeOrigin(options.GetNormalizedPublicOrigin());
+        var peerIsLoopback = DirectPeerIsLoopback(context);
+
+        foreach (var rawOrigin in originValues)
+        {
+            var normalized = TryNormalizeOrigin(rawOrigin?.Trim());
+            if (normalized is null)
+            {
+                return false;
+            }
+
+            if (publicOrigin is not null &&
+                string.Equals(normalized, publicOrigin, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (peerIsLoopback && IsLoopbackHttpOrigin(normalized))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
         return true;
+    }
+
+    private static bool IsLoopbackHttpOrigin(string normalizedOrigin)
+    {
+        if (!Uri.TryCreate(normalizedOrigin, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return IsLoopbackHost(uri.Host);
+    }
+
+    internal static bool IsLoopbackHost(string? host)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            return false;
+        }
+
+        var trimmed = host.Trim();
+        if (string.Equals(trimmed, "localhost", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, "127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, "::1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, "[::1]", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var unbracketed = trimmed.Length >= 2 && trimmed[0] == '[' && trimmed[^1] == ']'
+            ? trimmed[1..^1]
+            : trimmed;
+        return IPAddress.TryParse(unbracketed, out var ip) && IPAddress.IsLoopback(ip);
     }
 
     private static string? TryNormalizeOrigin(string? value)

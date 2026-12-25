@@ -177,7 +177,8 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
     public async Task EnsureNamespaceAsync(string namespaceName, int? vectorDimensions, CancellationToken ct = default)
     {
         await EnsureInitializedAsync(ct).ConfigureAwait(false);
-        var (_, memoryRoot) = ResolveVaultPaths();
+        var (vaultRoot, memoryRoot) = ResolveVaultPaths();
+        VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, memoryRoot, allowExactRoot: true);
         Directory.CreateDirectory(memoryRoot);
 
         var defaultNs = _rootOptions.Storage.GetEffectiveDefaultNamespace();
@@ -188,6 +189,7 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
         if (!string.Equals(ns, defaultNs, StringComparison.Ordinal))
         {
             var nsDir = VaultPathGuard.ResolveSafeChildPath(memoryRoot, ns);
+            VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, nsDir);
             Directory.CreateDirectory(nsDir);
         }
     }
@@ -392,14 +394,17 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
                 var targetDir = string.Equals(ns, defaultNs, StringComparison.Ordinal)
                     ? memoryRoot
                     : VaultPathGuard.ResolveSafeChildPath(memoryRoot, ns);
+                VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, targetDir, allowExactRoot: true);
                 Directory.CreateDirectory(targetDir);
 
                 var fileName = MarkdownMemoryCodec.BuildSafeFileName(record);
                 targetFullPath = VaultPathGuard.ResolveSafeChildPath(targetDir, fileName);
             }
 
-            VaultPathGuard.EnsurePathWithinRoot(vaultRoot, targetFullPath);
-            Directory.CreateDirectory(Path.GetDirectoryName(targetFullPath)!);
+            var targetParentDir = Path.GetDirectoryName(targetFullPath)!;
+            VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, targetParentDir, allowExactRoot: true);
+            VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, targetFullPath);
+            Directory.CreateDirectory(targetParentDir);
 
             var normalizedRecord = record with { Namespace = ns };
             var markdown = MarkdownMemoryCodec.Serialize(
@@ -407,7 +412,7 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
                 includeWikilinks: _obsidianOptions.IncludeWikilinks,
                 preset: _obsidianOptions.Preset);
 
-            await WriteFileAtomicallyAsync(targetFullPath, markdown, ct).ConfigureAwait(false);
+            await WriteFileAtomicallyAsync(vaultRoot, targetFullPath, markdown, ct).ConfigureAwait(false);
 
             var relativePath = VaultPathGuard.ToRelativeForwardSlashPath(vaultRoot, targetFullPath);
             var contentSha = ComputeSha256Hex(markdown);
@@ -465,6 +470,7 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
             }
 
             var fullPath = VaultPathGuard.ResolveSafeChildPath(vaultRoot, relativePath);
+            VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, fullPath);
             if (File.Exists(fullPath))
             {
                 File.Delete(fullPath);
@@ -502,6 +508,7 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
     {
         await EnsureInitializedAsync(ct).ConfigureAwait(false);
         var (vaultRoot, memoryRoot) = ResolveVaultPaths();
+        VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, memoryRoot, allowExactRoot: true);
         if (!Directory.Exists(memoryRoot))
         {
             Directory.CreateDirectory(memoryRoot);
@@ -513,14 +520,31 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
             _dirty = false;
             var defaultNs = _rootOptions.Storage.GetEffectiveDefaultNamespace();
 
-            // 1. Enumerate all *.md files under memoryRoot, skipping hidden dot folders (.obsidian, .git, .trash)
+            // 1. Enumerate all *.md files under memoryRoot, skipping reparse points and hidden/system entries
+            var enumOptions = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System
+            };
+
             var diskFiles = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var fullPath in Directory.EnumerateFiles(memoryRoot, "*.md", SearchOption.AllDirectories))
+            foreach (var fullPath in Directory.EnumerateFiles(memoryRoot, "*.md", enumOptions))
             {
                 VaultPathGuard.EnsurePathWithinRoot(vaultRoot, fullPath);
                 var relPath = VaultPathGuard.ToRelativeForwardSlashPath(vaultRoot, fullPath);
                 if (VaultPathGuard.IsInsideHiddenDirectory(relPath))
                 {
+                    continue;
+                }
+
+                try
+                {
+                    VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, fullPath);
+                }
+                catch (InvalidOperationException)
+                {
+                    _logger.LogWarning("Skipping symlink or reparse-point vault file {RelativePath} during sync.", relPath);
                     continue;
                 }
 
@@ -555,8 +579,37 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
                 long mtimeUnix;
                 try
                 {
+                    VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, fullPath);
+
+                    var fileInfo = new FileInfo(fullPath);
+                    if (!fileInfo.Exists)
+                    {
+                        continue;
+                    }
+
+                    if ((fileInfo.Attributes & FileAttributes.ReparsePoint) != 0 || fileInfo.LinkTarget is not null)
+                    {
+                        _logger.LogWarning("Skipping symlink or reparse-point vault file {RelativePath} during sync.", relPath);
+                        continue;
+                    }
+
+                    if (fileInfo.Length > VaultPathGuard.MaxMarkdownFileBytes)
+                    {
+                        _logger.LogWarning(
+                            "Skipping oversized vault file {RelativePath} ({FileBytes} bytes exceeds {MaxBytes} bytes limit).",
+                            relPath,
+                            fileInfo.Length,
+                            VaultPathGuard.MaxMarkdownFileBytes);
+                        continue;
+                    }
+
                     rawContent = await File.ReadAllTextAsync(fullPath, Encoding.UTF8, ct).ConfigureAwait(false);
                     mtimeUnix = new DateTimeOffset(File.GetLastWriteTimeUtc(fullPath)).ToUnixTimeSeconds();
+                }
+                catch (InvalidOperationException)
+                {
+                    _logger.LogWarning("Skipping symlink or reparse-point vault file {RelativePath} during sync.", relPath);
+                    continue;
                 }
                 catch (IOException ex)
                 {
@@ -942,17 +995,25 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
         return defaultNs;
     }
 
-    private static async Task WriteFileAtomicallyAsync(string destinationPath, string content, CancellationToken ct)
+    private static async Task WriteFileAtomicallyAsync(string canonicalRoot, string destinationPath, string content, CancellationToken ct)
     {
+        var parentDir = Path.GetDirectoryName(destinationPath)!;
+        VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, parentDir, allowExactRoot: true);
+        VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, destinationPath);
+
         var tempPath = $"{destinationPath}.{Guid.NewGuid():N}.tmp";
+        VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, tempPath);
         try
         {
             await File.WriteAllTextAsync(tempPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), ct).ConfigureAwait(false);
+            VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, parentDir, allowExactRoot: true);
+            VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, destinationPath);
+            VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, tempPath);
             File.Move(tempPath, destinationPath, overwrite: true);
         }
         finally
         {
-            if (File.Exists(tempPath))
+            if (File.Exists(tempPath) && !VaultPathGuard.IsReparsePoint(tempPath))
             {
                 try
                 {
@@ -1027,7 +1088,8 @@ public sealed class ObsidianMemoryStore : IMemoryStore, IDisposable
                 return;
             }
 
-            var (_, memoryRoot) = ResolveVaultPaths();
+            var (vaultRoot, memoryRoot) = ResolveVaultPaths();
+            VaultPathGuard.EnsureNoSymlinkEscape(vaultRoot, memoryRoot, allowExactRoot: true);
             Directory.CreateDirectory(memoryRoot);
 
             SqlScriptRunner.EnsureSqliteDirectoryExists(_obsidianOptions.SidecarIndexPath);

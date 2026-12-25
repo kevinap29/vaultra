@@ -12,6 +12,8 @@ public sealed class VaultraOptions
     public bool TrustCloudflareHeaders { get; set; } = false;
     public bool AllowStdioDelete { get; set; } = false;
     public string ControlPlaneSqlitePath { get; set; } = "data/vaultra-control.db";
+    public int AuditLogRetentionDays { get; set; } = 30;
+    public int AuditLogMaxRows { get; set; } = 100_000;
 
     public StorageOptions Storage { get; set; } = new();
     public MirrorOptions Mirror { get; set; } = new();
@@ -234,9 +236,9 @@ public sealed class AuthOptions
     public List<string> AllowedRedirectUriPatterns { get; set; } =
     [
         "https://*.google.com/*",
-        "https://*.googleusercontent.com/*",
         "http://127.0.0.1:*/*",
-        "http://localhost:*/*"
+        "http://localhost:*/*",
+        "http://[::1]:*/*"
     ];
 
     public string GetEffectivePatPrefix() =>

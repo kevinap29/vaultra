@@ -61,8 +61,10 @@ Mayoritas server memori AI agent mengunci kamu ke satu vector database saja, but
 # 1. Buat file konfigurasi awal vaultra.json (default: sqlite + none/FTS5)
 vaultra-mcp init --provider sqlite --embedding none
 
-# 2. Buat hash passphrase untuk login Operator Dashboard
-vaultra-mcp hash-passphrase "<PASSPHRASE_KUAT_KAMU>"
+# 2. Buat hash passphrase secara interaktif (aman dari shell history)
+vaultra-mcp hash-passphrase
+# Atau pipe via stdin untuk otomasi:
+# printf '%s' "$PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
 
 # 3. Cek kesehatan konfigurasi & storage
 vaultra-mcp doctor
@@ -126,7 +128,7 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 vaultra-mcp [--config <path>]                  Jalankan HTTP + Operator Dashboard + /mcp
 vaultra-mcp --stdio [--config <path>]          Jalankan server MCP lokal via stdio (log ke stderr)
 vaultra-mcp init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
-vaultra-mcp hash-passphrase <passphrase>       Generate PBKDF2-SHA256 OwnerPassphraseHash
+vaultra-mcp hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (prompt interaktif / stdin)
 vaultra-mcp doctor [--config <path>]           Diagnostik control plane, storage, embedding, mirror & RAM
 vaultra-mcp download-model [options]           Unduh & verifikasi SHA-256 model ONNX (--preset, --dir, --force)
 vaultra-mcp mirror-sync [--namespace <ns>]     Sinkronisasi penuh satu arah ke Obsidian/Markdown mirror
@@ -140,5 +142,6 @@ vaultra-mcp mirror-sync [--namespace <ns>]     Sinkronisasi penuh satu arah ke O
 - [README English](README.md)
 - [Konfigurasi Provider & Plugin (EN)](docs/PROVIDERS.md)
 - [Panduan Migrasi dari Central Memory MCP (EN)](docs/MIGRATION-FROM-CENTRAL-MEMORY.md)
+- [Kebijakan Keamanan (`SECURITY.md`)](SECURITY.md)
 - [Panduan Kontribusi (EN)](CONTRIBUTING.md)
 - [Lisensi Apache 2.0](LICENSE) · [NOTICE](NOTICE)

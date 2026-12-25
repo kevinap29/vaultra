@@ -27,6 +27,7 @@ public static class AdminApiEndpoints
             IOptions<VaultraOptions> options,
             CancellationToken ct) =>
         {
+            context.Response.Headers["Cache-Control"] = "no-store";
             if (!HttpRequestContextHelper.IsSameOriginRequest(context, options.Value))
             {
                 return CreateCrossOriginForbiddenResult();
@@ -73,6 +74,7 @@ public static class AdminApiEndpoints
             IOptions<VaultraOptions> options,
             CancellationToken ct) =>
         {
+            context.Response.Headers["Cache-Control"] = "no-store";
             if (!HttpRequestContextHelper.IsSameOriginRequest(context, options.Value))
             {
                 return CreateCrossOriginForbiddenResult();
@@ -99,6 +101,7 @@ public static class AdminApiEndpoints
             IAdminAuthService adminAuthService,
             CancellationToken ct) =>
         {
+            context.Response.Headers["Cache-Control"] = "no-store";
             context.Request.Cookies.TryGetValue(VaultraConstants.AdminCookieName, out var token);
             var session = await adminAuthService.ValidateSessionCookieAsync(token, ct).ConfigureAwait(false);
             return Results.Ok(new AuthMeDto(session.Authenticated, session.ExpiresUtc, VaultraVersion.Current));
@@ -128,18 +131,33 @@ public static class AdminApiEndpoints
                         statusCode: StatusCodes.Status401Unauthorized);
                 }
 
+                http.Items[VaultraConstants.AdminSessionItemKey] = session;
                 http.Response.Headers["Cache-Control"] = "no-store";
                 http.Response.Headers["X-Content-Type-Options"] = "nosniff";
                 return await next(invocationContext).ConfigureAwait(false);
             });
 
-        // SSE live updates stream (SemaphoreSlim-serialized inside SseEventHub)
+        // SSE live updates stream (bounded cap, session revocation/expiry, SemaphoreSlim-serialized writes)
         admin.MapGet("/events", async (
             HttpContext context,
             ISseEventBroadcaster sseBroadcaster,
+            IAdminAuthService adminAuthService,
             CancellationToken ct) =>
         {
-            await sseBroadcaster.StreamToResponseAsync(context, ct).ConfigureAwait(false);
+            var session = context.Items.TryGetValue(VaultraConstants.AdminSessionItemKey, out var value)
+                ? value as AdminSessionInfo
+                : null;
+            var sessionId = session?.SessionId;
+            Func<CancellationToken, Task<bool>>? verifyActive = string.IsNullOrWhiteSpace(sessionId)
+                ? null
+                : token => adminAuthService.IsSessionActiveAsync(sessionId, token);
+
+            await sseBroadcaster.StreamToResponseAsync(
+                context,
+                sessionId,
+                session?.ExpiresUtc,
+                verifyActive,
+                ct).ConfigureAwait(false);
         });
 
         admin.MapGet("/overview", async (IMediator mediator, CancellationToken ct) =>

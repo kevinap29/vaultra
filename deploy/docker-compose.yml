@@ -7,10 +7,15 @@ services:
     container_name: vaultra-mcp
     restart: unless-stopped
     mem_limit: 448m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:${VAULTRA_PORT:-8100}:8100"
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      AllowedHosts: ${AllowedHosts:-localhost;127.0.0.1}
       Vaultra__PublicBaseUrl: ${Vaultra__PublicBaseUrl:-http://127.0.0.1:8100}
       Vaultra__ListenHost: 0.0.0.0
       Vaultra__ListenPort: 8100

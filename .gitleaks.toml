@@ -3,10 +3,19 @@ title = "Vaultra MCP Gitleaks Config"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Exclude generated caches and non-secret synthetic prototype/test placeholders"
+[[allowlists]]
+description = "Exclude generated caches and non-secret synthetic prototype placeholders"
 paths = [
   '''^graphify-out/''',
-  '''^_prototypes/''',
-  '''^tests/'''
+  '''^_prototypes/'''
+]
+
+[[allowlists]]
+description = "Allow synthetic SecretGuard test fixture in CoreSlicesAndMcpToolsTests"
+condition = "AND"
+paths = [
+  '''^tests/VaultraMcp\.Tests/CoreSlicesAndMcpToolsTests\.cs$'''
+]
+regexes = [
+  '''ghp_1234567890abcdef1234567890'''
 ]

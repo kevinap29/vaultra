@@ -18,7 +18,7 @@ const SECRET_RULES: readonly { rule: string; label: string; regex: RegExp }[] = 
 	{
 		rule: 'github_token',
 		label: 'GitHub token prefix',
-		regex: /\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{12,}\b|\bgithub_pat_[A-Za-z0-9_]{16,}\b/
+		regex: /\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{16,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b/
 	},
 	{
 		rule: 'gitlab_token',
@@ -28,7 +28,27 @@ const SECRET_RULES: readonly { rule: string; label: string; regex: RegExp }[] = 
 	{
 		rule: 'openai_anthropic_key',
 		label: 'AI provider secret key',
-		regex: /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}\b/
+		regex: /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b/
+	},
+	{
+		rule: 'stripe_key',
+		label: 'Stripe live API key',
+		regex: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/
+	},
+	{
+		rule: 'slack_token',
+		label: 'Slack token',
+		regex: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/
+	},
+	{
+		rule: 'huggingface_token',
+		label: 'Hugging Face access token',
+		regex: /\bhf_[A-Za-z0-9]{20,}\b/
+	},
+	{
+		rule: 'npm_token',
+		label: 'npm access token',
+		regex: /\bnpm_[A-Za-z0-9]{20,}\b/
 	},
 	{
 		rule: 'aws_access_key',
@@ -38,22 +58,32 @@ const SECRET_RULES: readonly { rule: string; label: string; regex: RegExp }[] = 
 	{
 		rule: 'google_api_key',
 		label: 'Google API key',
-		regex: /\bAIza[0-9A-Za-z_-]{20,}\b/
+		regex: /\bAIza[0-9A-Za-z\-_]{35}\b/
 	},
 	{
-		rule: 'vaultra_internal_token',
+		rule: 'mcp_internal_token',
 		label: 'Vaultra / Central Memory / Haspra token prefix',
-		regex: /\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll))_[A-Za-z0-9_-]{6,}\b/
+		regex: /\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll))_[A-Za-z0-9_-]{10,}\b/
 	},
 	{
 		rule: 'inline_credential_assignment',
 		label: 'Inline credential assignment',
-		regex: /\b(?:api_key|apikey|secret_key|access_token|refresh_token|client_secret|qdrant_api_key|owner_passphrase|password|passwd)\s*[:=]\s*['"]?[^\s'"]{8,}/i
+		regex: /\b(?:api_key|apikey|secret_key|access_token|refresh_token|client_secret|qdrant_api_key|gemini_api_key|openai_api_key|owner_passphrase|password|passwd)\s*[:=]\s*['"]?[^\s'"]{8,}/i
 	},
 	{
 		rule: 'bearer_token_header',
 		label: 'Authorization Bearer header',
 		regex: /\bAuthorization\s*:\s*Bearer\s+[A-Za-z0-9._~+/=-]{16,}/i
+	},
+	{
+		rule: 'raw_jwt',
+		label: 'Raw JSON Web Token (JWT)',
+		regex: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/
+	},
+	{
+		rule: 'url_credentials',
+		label: 'URL with embedded credentials',
+		regex: /\bhttps?:\/\/[^/\s:@]+:[^/\s@]+@/i
 	}
 ];
 

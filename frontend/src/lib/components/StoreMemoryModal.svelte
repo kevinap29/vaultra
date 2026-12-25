@@ -46,7 +46,9 @@
 	});
 
 	const secretCheck = $derived(
-		scanForSecrets(`${content}\n${tagsInput}\n${topicKey}\n${linksInput}`)
+		scanForSecrets(
+			`${content}\n${tagsInput}\n${topicKey}\n${linksInput}\n${repoName}\n${subdir}\n${namespace}`
+		)
 	);
 
 	const modalSubtitle = $derived.by(() => {

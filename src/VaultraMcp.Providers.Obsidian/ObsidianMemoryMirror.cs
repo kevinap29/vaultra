@@ -68,19 +68,20 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
         try
         {
             var (mirrorRoot, targetDir) = ResolveTargetDirectory(namespaceName);
+            VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, targetDir, allowExactRoot: true);
             Directory.CreateDirectory(targetDir);
 
-            var managedMap = await ScanManagedFilesAsync(targetDir, ct).ConfigureAwait(false);
+            var managedMap = await ScanManagedFilesAsync(mirrorRoot, targetDir, ct).ConfigureAwait(false);
             var desiredFileName = MarkdownMemoryCodec.BuildSafeFileName(record);
             var desiredFullPath = VaultPathGuard.ResolveSafeChildPath(targetDir, desiredFileName);
-            VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, desiredFullPath);
+            VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, desiredFullPath);
 
             var markdown = MarkdownMemoryCodec.Serialize(
                 record with { Namespace = string.IsNullOrWhiteSpace(namespaceName) ? record.Namespace : namespaceName.Trim() },
                 includeWikilinks: _options.IncludeWikilinks,
                 preset: _options.Preset);
 
-            await WriteFileAtomicallyAsync(desiredFullPath, markdown, ct).ConfigureAwait(false);
+            await WriteFileAtomicallyAsync(mirrorRoot, desiredFullPath, markdown, ct).ConfigureAwait(false);
 
             // Remove previous managed file if topic/category changed filename for the same record ID
             if (managedMap.TryGetValue(record.Id, out var previousPath) &&
@@ -88,7 +89,7 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
                     OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
                 File.Exists(previousPath))
             {
-                VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, previousPath);
+                VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, previousPath);
                 File.Delete(previousPath);
             }
 
@@ -119,15 +120,16 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
         try
         {
             var (mirrorRoot, targetDir) = ResolveTargetDirectory(namespaceName);
+            VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, targetDir, allowExactRoot: true);
             if (!Directory.Exists(targetDir))
             {
                 return;
             }
 
-            var managedMap = await ScanManagedFilesAsync(targetDir, ct).ConfigureAwait(false);
+            var managedMap = await ScanManagedFilesAsync(mirrorRoot, targetDir, ct).ConfigureAwait(false);
             if (managedMap.TryGetValue(id.Trim(), out var existingPath) && File.Exists(existingPath))
             {
-                VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, existingPath);
+                VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, existingPath);
                 File.Delete(existingPath);
                 managedMap.Remove(id.Trim());
             }
@@ -167,6 +169,7 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
         try
         {
             var (mirrorRoot, targetDir) = ResolveTargetDirectory(ns);
+            VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, targetDir, allowExactRoot: true);
             Directory.CreateDirectory(targetDir);
 
             // 1. Collect all records from primary store via paginated BrowseAsync
@@ -198,7 +201,7 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
             }
 
             // 2. Scan ONLY Vaultra-managed markdown files (files with frontmatter `id:`) — human notes stay untouched!
-            var managedFiles = await ScanManagedFilesWithHashesAsync(targetDir, ct).ConfigureAwait(false);
+            var managedFiles = await ScanManagedFilesWithHashesAsync(mirrorRoot, targetDir, ct).ConfigureAwait(false);
             var activeIds = new HashSet<string>(StringComparer.Ordinal);
             var syncedCount = 0;
             var skippedCount = 0;
@@ -211,7 +214,7 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
 
                 var desiredFileName = MarkdownMemoryCodec.BuildSafeFileName(rec);
                 var desiredFullPath = VaultPathGuard.ResolveSafeChildPath(targetDir, desiredFileName);
-                VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, desiredFullPath);
+                VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, desiredFullPath);
 
                 var markdown = MarkdownMemoryCodec.Serialize(
                     rec with { Namespace = ns },
@@ -232,10 +235,10 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
                         continue;
                     }
 
-                    await WriteFileAtomicallyAsync(desiredFullPath, markdown, ct).ConfigureAwait(false);
+                    await WriteFileAtomicallyAsync(mirrorRoot, desiredFullPath, markdown, ct).ConfigureAwait(false);
                     if (!samePath && File.Exists(existing.FullPath))
                     {
-                        VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, existing.FullPath);
+                        VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, existing.FullPath);
                         File.Delete(existing.FullPath);
                     }
 
@@ -243,7 +246,7 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
                 }
                 else
                 {
-                    await WriteFileAtomicallyAsync(desiredFullPath, markdown, ct).ConfigureAwait(false);
+                    await WriteFileAtomicallyAsync(mirrorRoot, desiredFullPath, markdown, ct).ConfigureAwait(false);
                     syncedCount++;
                 }
             }
@@ -255,7 +258,7 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
                 {
                     if (!activeIds.Contains(managedId) && File.Exists(info.FullPath))
                     {
-                        VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, info.FullPath);
+                        VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, info.FullPath);
                         File.Delete(info.FullPath);
                         deletedCount++;
                     }
@@ -294,29 +297,70 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
         return (mirrorRoot, targetDir);
     }
 
-    private static async Task<Dictionary<string, string>> ScanManagedFilesAsync(string targetDir, CancellationToken ct)
+    private async Task<Dictionary<string, string>> ScanManagedFilesAsync(string mirrorRoot, string targetDir, CancellationToken ct)
     {
-        var withHashes = await ScanManagedFilesWithHashesAsync(targetDir, ct).ConfigureAwait(false);
+        var withHashes = await ScanManagedFilesWithHashesAsync(mirrorRoot, targetDir, ct).ConfigureAwait(false);
         return withHashes.ToDictionary(kv => kv.Key, kv => kv.Value.FullPath, StringComparer.Ordinal);
     }
 
-    private static async Task<Dictionary<string, (string FullPath, string Sha256)>> ScanManagedFilesWithHashesAsync(
+    private async Task<Dictionary<string, (string FullPath, string Sha256)>> ScanManagedFilesWithHashesAsync(
+        string mirrorRoot,
         string targetDir,
         CancellationToken ct)
     {
         var result = new Dictionary<string, (string FullPath, string Sha256)>(StringComparer.Ordinal);
+        VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, targetDir, allowExactRoot: true);
         if (!Directory.Exists(targetDir))
         {
             return result;
         }
 
-        foreach (var file in Directory.EnumerateFiles(targetDir, "*.md", SearchOption.TopDirectoryOnly))
+        var enumOptions = new EnumerationOptions
+        {
+            RecurseSubdirectories = false,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System
+        };
+
+        foreach (var file in Directory.EnumerateFiles(targetDir, "*.md", enumOptions))
         {
             ct.ThrowIfCancellationRequested();
+            VaultPathGuard.EnsurePathWithinRoot(mirrorRoot, file);
+            var relPath = VaultPathGuard.ToRelativeForwardSlashPath(mirrorRoot, file);
+
             string content;
             try
             {
+                VaultPathGuard.EnsureNoSymlinkEscape(mirrorRoot, file);
+
+                var fileInfo = new FileInfo(file);
+                if (!fileInfo.Exists)
+                {
+                    continue;
+                }
+
+                if ((fileInfo.Attributes & FileAttributes.ReparsePoint) != 0 || fileInfo.LinkTarget is not null)
+                {
+                    _logger.LogWarning("Skipping symlink or reparse-point mirror file {RelativePath} during scan.", relPath);
+                    continue;
+                }
+
+                if (fileInfo.Length > VaultPathGuard.MaxMarkdownFileBytes)
+                {
+                    _logger.LogWarning(
+                        "Skipping oversized mirror file {RelativePath} ({FileBytes} bytes exceeds {MaxBytes} bytes limit).",
+                        relPath,
+                        fileInfo.Length,
+                        VaultPathGuard.MaxMarkdownFileBytes);
+                    continue;
+                }
+
                 content = await File.ReadAllTextAsync(file, Encoding.UTF8, ct).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException)
+            {
+                _logger.LogWarning("Skipping symlink or reparse-point mirror file {RelativePath} during scan.", relPath);
+                continue;
             }
             catch (IOException)
             {
@@ -390,17 +434,25 @@ public sealed class ObsidianMemoryMirror : IMemoryMirror, IDisposable
         return false;
     }
 
-    private static async Task WriteFileAtomicallyAsync(string destinationPath, string content, CancellationToken ct)
+    private static async Task WriteFileAtomicallyAsync(string canonicalRoot, string destinationPath, string content, CancellationToken ct)
     {
+        var parentDir = Path.GetDirectoryName(destinationPath)!;
+        VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, parentDir, allowExactRoot: true);
+        VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, destinationPath);
+
         var tempPath = $"{destinationPath}.{Guid.NewGuid():N}.tmp";
+        VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, tempPath);
         try
         {
             await File.WriteAllTextAsync(tempPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), ct).ConfigureAwait(false);
+            VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, parentDir, allowExactRoot: true);
+            VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, destinationPath);
+            VaultPathGuard.EnsureNoSymlinkEscape(canonicalRoot, tempPath);
             File.Move(tempPath, destinationPath, overwrite: true);
         }
         finally
         {
-            if (File.Exists(tempPath))
+            if (File.Exists(tempPath) && !VaultPathGuard.IsReparsePoint(tempPath))
             {
                 try
                 {

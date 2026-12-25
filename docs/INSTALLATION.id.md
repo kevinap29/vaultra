@@ -35,7 +35,11 @@ Tidak butuh `.NET SDK` atau `Node.js`.
    ```
 5. **Buat hash Owner Passphrase** *(untuk login ke Operator Dashboard HTTP)*:
    ```bash
-   vaultra-mcp hash-passphrase "<PASSPHRASE_KUAT_KAMU>"
+   # Prompt interaktif bermasker (disarankan — tidak masuk shell history):
+   vaultra-mcp hash-passphrase
+
+   # Atau pipe via stdin untuk skrip/otomasi:
+   printf '%s' "$OWNER_PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
    ```
    Salin hasil hash ke `Vaultra.Auth.OwnerPassphraseHash` di `vaultra.json` (atau env `Vaultra__Auth__OwnerPassphraseHash`).
 6. **Cek diagnostik:**
@@ -56,9 +60,11 @@ cp deploy/env.example deploy/.env
 mkdir -p deploy/data deploy/models deploy/vault
 ```
 
-Buat hash passphrase (bisa langsung lewat container):
+Buat hash passphrase secara interaktif lewat container (tidak terekam di shell history):
 ```bash
-docker compose -f deploy/docker-compose.yml run --rm vaultra hash-passphrase "<PASSPHRASE_KUAT_KAMU>"
+docker compose -f deploy/docker-compose.yml run --rm -it vaultra hash-passphrase
+# Atau via stdin:
+# printf '%s' "$OWNER_PASSPHRASE" | docker compose -f deploy/docker-compose.yml run --rm -T vaultra hash-passphrase --stdin
 ```
 Tempelkan hash ke `Vaultra__Auth__OwnerPassphraseHash` di `deploy/.env`.
 
@@ -189,6 +195,7 @@ Tambahkan ke `claude_desktop_config.json`:
 2. Masuk tab **Auth & Connectors** → salin **MCP Server URL** (`.../mcp`), **Client ID**, dan klik **Rotate Secret** untuk mendapatkan **Client Secret** sekali tampil.
 3. Masukkan ketiganya di **Gemini Web → Custom MCP Connector** lalu klik **Connect**.
 4. Setujui consent di `/oauth/authorize` (masukkan Owner Passphrase saat redirect lintas-situs karena proteksi cookie `SameSite=Strict`, atau klik **Approve** langsung dari banner live di Dashboard).
+5. **Custom OAuth Redirect URI:** Secara default, `Vaultra.Auth.AllowedRedirectUriPatterns` mengizinkan `https://*.google.com/*` dan callback loopback (`http://127.0.0.1:*/*`, `http://localhost:*/*`, `http://[::1]:*/*`). Jika kamu memakai web client OAuth hosted lain, tambahkan pola origin callback-nya secara eksplisit di `vaultra.json` (hindari wildcard multi-tenant yang terlalu luas seperti `*.googleusercontent.com`).
 
 ### 4. Integrasi Obsidian (Mode A Primary vs Mode B Mirror)
 - **Mode A (Vault sebagai Primary Store):** Set `"Provider": "obsidian"` dan `"VaultPath": "/path/ke/VaultKamu"` di `vaultra.json`.

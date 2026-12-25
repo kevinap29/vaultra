@@ -22,6 +22,8 @@ public static class VaultraConstants
     public const string OAuthPollCookieName = "vlt_oauth_poll";
     public const string DirectPeerIsLoopbackItemKey = "Vaultra.DirectPeerIsLoopback";
     public const string DirectPeerRemoteIpItemKey = "Vaultra.DirectPeerRemoteIp";
+    public const string AdminSessionItemKey = "Vaultra.AdminSession";
+    public const string McpRateLimitedItemKey = "vaultra.mcp.rate_limited";
 
     public static class TokenPrefixes
     {

@@ -58,7 +58,8 @@ public static partial class CliCommands
         TextWriter? stdout = null,
         TextWriter? stderr = null,
         HttpClient? httpClient = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        TextReader? stdin = null)
     {
         stdout ??= Console.Out;
         stderr ??= Console.Error;
@@ -75,7 +76,7 @@ public static partial class CliCommands
         return subcommand switch
         {
             "init" => RunInitAsync(rest, stdout, stderr, ct),
-            "hash-passphrase" => RunHashPassphraseAsync(rest, stdout, stderr),
+            "hash-passphrase" => RunHashPassphraseAsync(rest, stdin, stdout, stderr, ct),
             "doctor" => RunDoctorAsync(rest, stdout, stderr, ct),
             "download-model" => RunDownloadModelAsync(rest, stdout, stderr, httpClient, ct),
             "mirror-sync" => RunMirrorSyncAsync(rest, stdout, stderr, ct),
@@ -105,7 +106,7 @@ public static partial class CliCommands
         writer.WriteLine("  vaultra-mcp [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server");
         writer.WriteLine("  vaultra-mcp --stdio [--config <path>]          Start local stdio MCP server (logs to stderr)");
         writer.WriteLine("  vaultra-mcp init [options]                     Generate a clean vaultra.json config file");
-        writer.WriteLine("  vaultra-mcp hash-passphrase <passphrase>       Generate PBKDF2-SHA256 OwnerPassphraseHash");
+        writer.WriteLine("  vaultra-mcp hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (masked prompt or stdin)");
         writer.WriteLine("  vaultra-mcp doctor [--config <path>]           Run diagnostics on control plane, storage, embedding & mirror");
         writer.WriteLine("  vaultra-mcp download-model [options]           Download & SHA-256 verify ONNX embedding model");
         writer.WriteLine("  vaultra-mcp mirror-sync [--namespace <ns>]     Trigger full one-way Obsidian/Markdown mirror sync");
@@ -202,7 +203,7 @@ public static partial class CliCommands
 
         stdout.WriteLine($"[ok] Created Vaultra MCP config at '{fullOutput}' (storage={provider}, embedding={embedding}).");
         stdout.WriteLine("Next steps:");
-        stdout.WriteLine("  1. Set Vaultra.Auth.OwnerPassphraseHash via: vaultra-mcp hash-passphrase \"<strong-passphrase>\"");
+        stdout.WriteLine("  1. Set Vaultra.Auth.OwnerPassphraseHash via: vaultra-mcp hash-passphrase (interactive) or echo <pass> | vaultra-mcp hash-passphrase --stdin");
         if (embedding == VaultraConstants.EmbeddingProviders.Onnx)
         {
             stdout.WriteLine("  2. Provision ONNX model via: vaultra-mcp download-model");
@@ -212,16 +213,113 @@ public static partial class CliCommands
         return 0;
     }
 
-    private static Task<int> RunHashPassphraseAsync(string[] args, TextWriter stdout, TextWriter stderr)
+    private static async Task<int> RunHashPassphraseAsync(
+        string[] args,
+        TextReader? stdin,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken ct)
     {
-        if (args.Length == 0 || string.IsNullOrEmpty(args[0]))
+        string? passphrase;
+
+        if (args.Length == 1 && string.Equals(args[0], "--stdin", StringComparison.OrdinalIgnoreCase))
         {
-            stderr.WriteLine("[error] Usage: vaultra-mcp hash-passphrase <passphrase>");
-            return Task.FromResult(1);
+            passphrase = await ReadPassphraseFromStreamAsync(stdin ?? Console.In, ct).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(passphrase))
+            {
+                stderr.WriteLine("[error] No passphrase received on stdin.");
+                return 1;
+            }
+        }
+        else if (args.Length == 0)
+        {
+            if (stdin is not null || Console.IsInputRedirected)
+            {
+                passphrase = await ReadPassphraseFromStreamAsync(stdin ?? Console.In, ct).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(passphrase))
+                {
+                    stderr.WriteLine("[error] No passphrase received on stdin.");
+                    return 1;
+                }
+            }
+            else
+            {
+                stderr.Write("Enter owner passphrase: ");
+                var first = ReadMaskedConsoleLine();
+                stderr.WriteLine();
+                if (string.IsNullOrEmpty(first))
+                {
+                    stderr.WriteLine("[error] Owner passphrase must not be empty.");
+                    return 1;
+                }
+
+                stderr.Write("Confirm owner passphrase: ");
+                var second = ReadMaskedConsoleLine();
+                stderr.WriteLine();
+                if (!string.Equals(first, second, StringComparison.Ordinal))
+                {
+                    stderr.WriteLine("[error] Passphrases do not match.");
+                    return 1;
+                }
+
+                passphrase = first;
+            }
+        }
+        else if (args.Length == 1 && !args[0].StartsWith("--", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrEmpty(args[0]))
+            {
+                stderr.WriteLine("[error] Usage: vaultra-mcp hash-passphrase [--stdin]");
+                return 1;
+            }
+
+            stderr.WriteLine("[warn] Passing a passphrase as a positional CLI argument exposes it in shell history and process listings. Prefer running 'vaultra-mcp hash-passphrase' interactively or piping via '--stdin'.");
+            passphrase = args[0];
+        }
+        else
+        {
+            stderr.WriteLine("[error] Usage: vaultra-mcp hash-passphrase [--stdin]");
+            return 1;
         }
 
-        stdout.WriteLine(CryptoTokenHelper.HashPassphrasePbkdf2(args[0]));
-        return Task.FromResult(0);
+        stdout.WriteLine(CryptoTokenHelper.HashPassphrasePbkdf2(passphrase));
+        return 0;
+    }
+
+    private static async Task<string?> ReadPassphraseFromStreamAsync(TextReader reader, CancellationToken ct)
+    {
+        var line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
+        return line?.TrimEnd('\r', '\n');
+    }
+
+    private static string ReadMaskedConsoleLine()
+    {
+        var sb = new StringBuilder();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter)
+            {
+                break;
+            }
+
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (sb.Length > 0)
+                {
+                    sb.Length--;
+                }
+
+                continue;
+            }
+
+            if (key.KeyChar != '\0' && !char.IsControl(key.KeyChar))
+            {
+                sb.Append(key.KeyChar);
+            }
+        }
+
+        return sb.ToString();
     }
 
     private static async Task<int> RunDoctorAsync(

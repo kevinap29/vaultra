@@ -202,7 +202,7 @@ public sealed partial class OAuth21Service(
             return BadAuthorize("unauthorized_client", "Unknown or disabled OAuth client_id.");
         }
 
-        if (!RedirectUriValidator.IsAllowed(input.RedirectUri, options.Value.Auth.AllowedRedirectUriPatterns, out _))
+        if (!RedirectUriValidator.IsAllowed(input.RedirectUri, options.Value.Auth.AllowedRedirectUriPatterns, out var parsedRedirectUri))
         {
             return BadAuthorize("invalid_request", "redirect_uri is missing or not permitted by allowlist.");
         }
@@ -232,7 +232,7 @@ public sealed partial class OAuth21Service(
         {
             Id = reqId,
             ClientId = client.ClientId,
-            RedirectUri = input.RedirectUri!.Trim(),
+            RedirectUri = parsedRedirectUri!.AbsoluteUri,
             Scope = normalizedScope,
             State = input.State,
             CodeChallenge = challenge,
@@ -724,11 +724,19 @@ public sealed partial class OAuth21Service(
                 .FirstOrDefaultAsync(c => c.CodeHash == codeHash, ct)
                 .ConfigureAwait(false);
 
+            var canonicalTokenRedirectUri = RedirectUriValidator.IsAllowed(
+                input.RedirectUri,
+                options.Value.Auth.AllowedRedirectUriPatterns,
+                out var parsedTokenRedirectUri)
+                ? parsedTokenRedirectUri!.AbsoluteUri
+                : null;
+
             if (codeEntity is null ||
                 codeEntity.ConsumedUtc is not null ||
                 codeEntity.ExpiresUtc <= now ||
                 !string.Equals(codeEntity.ClientId, client.ClientId, StringComparison.Ordinal) ||
-                !string.Equals(codeEntity.RedirectUri, input.RedirectUri.Trim(), StringComparison.Ordinal))
+                canonicalTokenRedirectUri is null ||
+                !string.Equals(codeEntity.RedirectUri, canonicalTokenRedirectUri, StringComparison.Ordinal))
             {
                 await tx.RollbackAsync(ct).ConfigureAwait(false);
                 failureAuditDetail = "invalid_grant: authorization code missing, expired, reused, or redirect_uri mismatch.";

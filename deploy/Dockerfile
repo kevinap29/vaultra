@@ -50,7 +50,7 @@ RUN apt-get update \
 COPY --from=backend-build /app/publish ./
 
 RUN mkdir -p /app/data /app/models /app/vault \
-    && chown -R vaultra:vaultra /app
+    && chown -R vaultra:vaultra /app/data /app/models /app/vault
 
 USER vaultra
 

@@ -7,6 +7,7 @@ using VaultraMcp.Core.Common.Security;
 using VaultraMcp.Core.Data;
 using VaultraMcp.Core.Data.Entities;
 using VaultraMcp.Core.Infrastructure.Audit;
+using VaultraMcp.Core.Infrastructure.Events;
 
 namespace VaultraMcp.Core.Infrastructure.Auth;
 
@@ -24,6 +25,7 @@ public interface IAdminAuthService
     bool VerifyOwnerPassphrase(string? passphrase);
     Task<AdminLoginResult> LoginAsync(string? passphrase, string clientIp, string userAgent, CancellationToken ct = default);
     Task<AdminSessionInfo> ValidateSessionCookieAsync(string? rawCookieToken, CancellationToken ct = default);
+    Task<bool> IsSessionActiveAsync(string sessionId, CancellationToken ct = default);
     Task LogoutAsync(string? rawCookieToken, string clientIp, CancellationToken ct = default);
 }
 
@@ -32,6 +34,7 @@ public sealed class AdminAuthService(
     IOptions<VaultraOptions> options,
     IpRateLimiter rateLimiter,
     IAuditService auditService,
+    ISseEventBroadcaster sseBroadcaster,
     IHostEnvironment environment) : IAdminAuthService
 {
     private const int MaxLoginFailuresPerMinute = 5;
@@ -162,6 +165,21 @@ public sealed class AdminAuthService(
         return new AdminSessionInfo(true, session.Id, session.ExpiresUtc);
     }
 
+    public async Task<bool> IsSessionActiveAsync(string sessionId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return false;
+        }
+
+        var now = DateTime.UtcNow;
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        return await db.AdminSessions
+            .AsNoTracking()
+            .AnyAsync(s => s.Id == sessionId && s.RevokedUtc == null && s.ExpiresUtc > now, ct)
+            .ConfigureAwait(false);
+    }
+
     public async Task LogoutAsync(string? rawCookieToken, string clientIp, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(rawCookieToken))
@@ -175,20 +193,30 @@ public sealed class AdminAuthService(
             .FirstOrDefaultAsync(s => s.SessionTokenHash == hash, ct)
             .ConfigureAwait(false);
 
-        if (session is not null && session.RevokedUtc is null)
+        if (session is not null)
         {
-            session.RevokedUtc = DateTime.UtcNow;
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            if (session.RevokedUtc is null)
+            {
+                session.RevokedUtc = DateTime.UtcNow;
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
-            await auditService.RecordAsync(
-                "Owner Dashboard",
-                VaultraConstants.AuditCategories.Admin,
-                "admin_logout",
-                VaultraConstants.AuditOutcomes.Revoked,
-                1,
-                $"Admin session revoked ({session.Id}).",
-                sourceIp: clientIp,
-                ct: ct).ConfigureAwait(false);
+                // Disconnect active SSE streams immediately upon revocation BEFORE emitting audit events.
+                sseBroadcaster.DisconnectSession(session.Id);
+
+                await auditService.RecordAsync(
+                    "Owner Dashboard",
+                    VaultraConstants.AuditCategories.Admin,
+                    "admin_logout",
+                    VaultraConstants.AuditOutcomes.Revoked,
+                    1,
+                    $"Admin session revoked ({session.Id}).",
+                    sourceIp: clientIp,
+                    ct: ct).ConfigureAwait(false);
+            }
+            else
+            {
+                sseBroadcaster.DisconnectSession(session.Id);
+            }
         }
     }
 }

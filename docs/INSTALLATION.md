@@ -35,7 +35,11 @@ No `.NET SDK` or `Node.js` required.
    ```
 5. **Set your Dashboard Owner Passphrase** *(required for HTTP Operator Dashboard login)*:
    ```bash
-   vaultra-mcp hash-passphrase "<YOUR_STRONG_PASSPHRASE>"
+   # Interactive masked prompt (recommended — avoids shell history):
+   vaultra-mcp hash-passphrase
+
+   # Or pipe via stdin for scripts/CI:
+   printf '%s' "$OWNER_PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
    ```
    Copy the output string into `Vaultra.Auth.OwnerPassphraseHash` inside `vaultra.json` (or env var `Vaultra__Auth__OwnerPassphraseHash`).
 6. **Verify your setup:**
@@ -56,9 +60,11 @@ cp deploy/env.example deploy/.env
 mkdir -p deploy/data deploy/models deploy/vault
 ```
 
-Generate an owner passphrase hash (using Docker if you don't have the local binary):
+Generate an owner passphrase hash (using Docker interactively so the passphrase never appears in shell history):
 ```bash
-docker compose -f deploy/docker-compose.yml run --rm vaultra hash-passphrase "<YOUR_STRONG_PASSPHRASE>"
+docker compose -f deploy/docker-compose.yml run --rm -it vaultra hash-passphrase
+# Or non-interactively via stdin:
+# printf '%s' "$OWNER_PASSPHRASE" | docker compose -f deploy/docker-compose.yml run --rm -T vaultra hash-passphrase --stdin
 ```
 Paste the resulting hash into `Vaultra__Auth__OwnerPassphraseHash` in `deploy/.env`.
 
@@ -189,6 +195,7 @@ Add to `claude_desktop_config.json`:
 2. Go to **Auth & Connectors** → copy **MCP Server URL** (`.../mcp`), **Client ID**, and click **Rotate Secret** for a one-time **Client Secret**.
 3. Paste them into **Gemini Web → Custom MCP Connector** and click **Connect**.
 4. Approve the consent request on `/oauth/authorize` (enter your Owner Passphrase if redirected cross-site due to `SameSite=Strict`, or click **Approve** directly in the live Dashboard banner).
+5. **Custom OAuth Redirect URIs:** By default, `Vaultra.Auth.AllowedRedirectUriPatterns` allows `https://*.google.com/*` plus loopback callbacks (`http://127.0.0.1:*/*`, `http://localhost:*/*`, `http://[::1]:*/*`). If you connect another hosted web OAuth client, add its exact callback origin pattern explicitly in `vaultra.json` (avoid broad multi-tenant wildcards such as `*.googleusercontent.com`).
 
 ### 4. Obsidian Integration (Mode A Primary vs Mode B Mirror)
 - **Mode A (Vault as Primary Store):** Set `"Provider": "obsidian"` and `"VaultPath": "/path/to/YourVault"` in `vaultra.json`.

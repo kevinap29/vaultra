@@ -60,13 +60,47 @@ public sealed class StdioAndCliTests
                 }
             }));
 
-            // 2. hash-passphrase outputs valid PBKDF2-SHA256 hash
+            // 2. hash-passphrase supports positional arg (with stderr warning), --stdin, and redirected stdin
             var hashOut = new StringWriter();
-            var hashCode = await CliCommands.ExecuteAsync(["hash-passphrase", "cli-secret-pass!"], hashOut, new StringWriter());
+            var hashErr = new StringWriter();
+            var hashCode = await CliCommands.ExecuteAsync(["hash-passphrase", "cli-secret-pass!"], hashOut, hashErr);
             Assert.Equal(0, hashCode);
             var hash = hashOut.ToString().Trim();
             Assert.StartsWith("pbkdf2-sha256$", hash);
             Assert.True(CryptoTokenHelper.VerifyPassphrasePbkdf2("cli-secret-pass!", hash));
+            Assert.Contains("shell history", hashErr.ToString(), StringComparison.OrdinalIgnoreCase);
+
+            var stdinOut = new StringWriter();
+            var stdinErr = new StringWriter();
+            var stdinCode = await CliCommands.ExecuteAsync(
+                ["hash-passphrase", "--stdin"],
+                stdinOut,
+                stdinErr,
+                stdin: new StringReader("stdin-secret-pass-2026!\n"));
+            Assert.Equal(0, stdinCode);
+            Assert.Equal(string.Empty, stdinErr.ToString());
+            var stdinHash = stdinOut.ToString().Trim();
+            Assert.StartsWith("pbkdf2-sha256$", stdinHash);
+            Assert.True(CryptoTokenHelper.VerifyPassphrasePbkdf2("stdin-secret-pass-2026!", stdinHash));
+
+            var implicitStdinOut = new StringWriter();
+            var implicitStdinErr = new StringWriter();
+            var implicitStdinCode = await CliCommands.ExecuteAsync(
+                ["hash-passphrase"],
+                implicitStdinOut,
+                implicitStdinErr,
+                stdin: new StringReader("redirected-stdin-pass!\r\n"));
+            Assert.Equal(0, implicitStdinCode);
+            Assert.True(CryptoTokenHelper.VerifyPassphrasePbkdf2("redirected-stdin-pass!", implicitStdinOut.ToString().Trim()));
+
+            var emptyStdinErr = new StringWriter();
+            var emptyStdinCode = await CliCommands.ExecuteAsync(
+                ["hash-passphrase", "--stdin"],
+                new StringWriter(),
+                emptyStdinErr,
+                stdin: new StringReader(string.Empty));
+            Assert.Equal(1, emptyStdinCode);
+            Assert.Contains("No passphrase received", emptyStdinErr.ToString());
 
             // 3. doctor validates isolated SQLite control plane + storage + embedding
             var doctorOut = new StringWriter();

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -351,6 +352,17 @@ public sealed record ListAdminMemoriesQuery(
     string? Sort = null,
     string? SearchMode = null) : IRequest<Result<MemorySearchResponseDto>>;
 
+public sealed class ListAdminMemoriesQueryValidator : AbstractValidator<ListAdminMemoriesQuery>
+{
+    public ListAdminMemoriesQueryValidator()
+    {
+        RuleFor(x => x.Query).MaximumLength(4000);
+        RuleFor(x => x.Namespace).MaximumLength(128);
+        RuleFor(x => x.Category).MaximumLength(64);
+        RuleFor(x => x.RepoName).MaximumLength(128);
+    }
+}
+
 public sealed class ListAdminMemoriesHandler(
     IMemoryStore memoryStore,
     IEmbeddingProvider embeddingProvider,
@@ -541,10 +553,30 @@ public sealed record StoreMemoryCommand(
     string AuditCategory = VaultraConstants.AuditCategories.McpTools,
     string? SourceIp = null) : IRequest<Result<MemoryStoreResponseDto>>;
 
-public sealed class StoreMemoryCommandValidator : AbstractValidator<StoreMemoryCommand>
+public sealed partial class StoreMemoryCommandValidator : AbstractValidator<StoreMemoryCommand>
 {
+    [GeneratedRegex(@"^[A-Za-z0-9._-]+$", RegexOptions.Compiled, 100)]
+    private static partial Regex SafeNamespaceRegex();
+
     public StoreMemoryCommandValidator(IOptions<VaultraOptions> options)
     {
+        RuleFor(x => x.Namespace)
+            .MaximumLength(128)
+            .Must(ns =>
+            {
+                if (string.IsNullOrWhiteSpace(ns))
+                {
+                    return true;
+                }
+
+                var trimmed = ns.Trim();
+                return trimmed.Length <= 128 &&
+                       trimmed is not ("." or "..") &&
+                       !trimmed.Contains("..", StringComparison.Ordinal) &&
+                       SafeNamespaceRegex().IsMatch(trimmed);
+            })
+            .WithMessage("namespace must be at most 128 characters, contain only letters, digits, '.', '_', or '-', and must not contain '..'.");
+
         RuleFor(x => x.Content).NotEmpty().MaximumLength(32_000);
         RuleFor(x => x.Category)
             .NotEmpty()
@@ -569,6 +601,20 @@ public sealed class StoreMemoryCommandValidator : AbstractValidator<StoreMemoryC
         RuleFor(x => x.RepoName).MaximumLength(128);
         RuleFor(x => x.Subdir).MaximumLength(256);
         RuleFor(x => x.TopicKey).MaximumLength(128);
+
+        RuleFor(x => x.Tags)
+            .Must(tags => tags is null || tags.Count <= 50)
+            .WithMessage("tags must contain at most 50 items.");
+        RuleForEach(x => x.Tags)
+            .MaximumLength(64)
+            .When(x => x.Tags is not null);
+
+        RuleFor(x => x.Links)
+            .Must(links => links is null || links.Count <= 100)
+            .WithMessage("links must contain at most 100 items.");
+        RuleForEach(x => x.Links)
+            .MaximumLength(256)
+            .When(x => x.Links is not null);
     }
 }
 
@@ -610,7 +656,7 @@ public sealed class StoreMemoryHandler(
         }
 
         // Secret-Guard check across content AND metadata fields BEFORE embedding or persistence
-        var (secretCheck, blockedField) = ScanStoreRequestForSecrets(request);
+        var (secretCheck, blockedField) = ScanStoreRequestForSecrets(request, options.Value.Auth.GetAcceptedPatPrefixes());
         if (secretCheck.IsBlocked)
         {
             sw.Stop();
@@ -812,17 +858,46 @@ public sealed class StoreMemoryHandler(
             StoredBy: storedBy));
     }
 
-    private static (SecretGuardResult Result, string Field) ScanStoreRequestForSecrets(StoreMemoryCommand request)
+    private static (SecretGuardResult Result, string Field) ScanStoreRequestForSecrets(
+        StoreMemoryCommand request,
+        IReadOnlyList<string> acceptedTokenPrefixes)
     {
-        var contentCheck = SecretGuard.Scan(request.Content);
+        var contentCheck = SecretGuard.Scan(request.Content, acceptedTokenPrefixes);
         if (contentCheck.IsBlocked)
         {
             return (contentCheck, "content");
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Namespace))
+        {
+            var nsCheck = SecretGuard.Scan(request.Namespace, acceptedTokenPrefixes);
+            if (nsCheck.IsBlocked)
+            {
+                return (nsCheck, "namespace");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.RepoName))
+        {
+            var repoCheck = SecretGuard.Scan(request.RepoName, acceptedTokenPrefixes);
+            if (repoCheck.IsBlocked)
+            {
+                return (repoCheck, "repo_name");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Subdir))
+        {
+            var subdirCheck = SecretGuard.Scan(request.Subdir, acceptedTokenPrefixes);
+            if (subdirCheck.IsBlocked)
+            {
+                return (subdirCheck, "subdir");
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(request.TopicKey))
         {
-            var topicCheck = SecretGuard.Scan(request.TopicKey);
+            var topicCheck = SecretGuard.Scan(request.TopicKey, acceptedTokenPrefixes);
             if (topicCheck.IsBlocked)
             {
                 return (topicCheck, "topic_key");
@@ -833,7 +908,7 @@ public sealed class StoreMemoryHandler(
         {
             foreach (var tag in request.Tags)
             {
-                var tagCheck = SecretGuard.Scan(tag);
+                var tagCheck = SecretGuard.Scan(tag, acceptedTokenPrefixes);
                 if (tagCheck.IsBlocked)
                 {
                     return (tagCheck, "tags");
@@ -845,7 +920,7 @@ public sealed class StoreMemoryHandler(
         {
             foreach (var link in request.Links)
             {
-                var linkCheck = SecretGuard.Scan(link);
+                var linkCheck = SecretGuard.Scan(link, acceptedTokenPrefixes);
                 if (linkCheck.IsBlocked)
                 {
                     return (linkCheck, "links");

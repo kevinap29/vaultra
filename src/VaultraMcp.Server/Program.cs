@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
 using VaultraMcp.Core.Common;
 using VaultraMcp.Core.Data;
 using VaultraMcp.Core.Features.Admin;
@@ -161,6 +162,26 @@ app.Use(async (context, next) =>
 // 4. Static Dashboard Files (SvelteKit 3 / Svelte 5 adapter-static -> wwwroot/)
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// 4b. Streamable HTTP /mcp Origin validation (DNS rebinding & cross-origin browser protection)
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase))
+    {
+        var currentOptions = context.RequestServices.GetRequiredService<IOptions<VaultraOptions>>().Value;
+        if (!HttpRequestContextHelper.IsAllowedMcpOrigin(context, currentOptions))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            context.Response.ContentType = "application/json; charset=utf-8";
+            await context.Response.WriteAsync(
+                """{"error":"forbidden_origin","message":"Origin not allowed for MCP endpoint."}""",
+                context.RequestAborted).ConfigureAwait(false);
+            return;
+        }
+    }
+
+    await next().ConfigureAwait(false);
+});
 
 app.UseAuthentication();
 app.UseAuthorization();

@@ -109,9 +109,9 @@
       "DefaultClientName": "Vaultra OAuth 2.1 Connector",
       "AllowedRedirectUriPatterns": [
         "https://*.google.com/*",
-        "https://*.googleusercontent.com/*",
         "http://127.0.0.1:*/*",
-        "http://localhost:*/*"
+        "http://localhost:*/*",
+        "http://[::1]:*/*"
       ]
     }
   }

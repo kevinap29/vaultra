@@ -59,8 +59,10 @@ Most AI agent memory servers lock you into a single vector database, require hea
 # Generate starter vaultra.json (default: sqlite + none/FTS5)
 vaultra-mcp init --provider sqlite --embedding none
 
-# Generate an owner passphrase hash for the Operator Dashboard
-vaultra-mcp hash-passphrase "<YOUR_STRONG_PASSPHRASE>"
+# Generate an owner passphrase hash interactively (avoids shell history exposure)
+vaultra-mcp hash-passphrase
+# Or pipe via stdin for automation:
+# printf '%s' "$PASSPHRASE" | vaultra-mcp hash-passphrase --stdin
 
 # Run health & config diagnostics
 vaultra-mcp doctor
@@ -132,7 +134,7 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 vaultra-mcp [--config <path>]                  Start HTTP + Operator Dashboard + /mcp server
 vaultra-mcp --stdio [--config <path>]          Start local stdio MCP server (logs strictly to stderr)
 vaultra-mcp init [options]                     Generate vaultra.json (--provider, --embedding, --output, --force)
-vaultra-mcp hash-passphrase <passphrase>       Generate PBKDF2-SHA256 OwnerPassphraseHash
+vaultra-mcp hash-passphrase [--stdin]          Generate PBKDF2-SHA256 OwnerPassphraseHash (interactive prompt or stdin)
 vaultra-mcp doctor [--config <path>]           Diagnose control plane, storage, embedding, mirror & memory limit
 vaultra-mcp download-model [options]           Download & SHA-256 verify ONNX model (--preset, --dir, --force)
 vaultra-mcp mirror-sync [--namespace <ns>]     Run full one-way Obsidian/Markdown mirror sync
@@ -174,6 +176,7 @@ dotnet test VaultraMcp.slnx -c Release --no-build
 - [README Bahasa Indonesia](README.id.md)
 - [Provider & Plugin Configuration Guide](docs/PROVIDERS.md)
 - [Migrating from Central Memory MCP (`agent_hub_memory`)](docs/MIGRATION-FROM-CENTRAL-MEMORY.md)
+- [Security Policy](SECURITY.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Repository Guidelines (`AGENTS.md`)](AGENTS.md)
 

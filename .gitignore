@@ -25,11 +25,10 @@ src/VaultraMcp.Server/wwwroot/
 *.local.json
 vaultra.json
 
-# AI planning, UI prototypes & Graphify raw cache (keep GRAPH_REPORT.md readable if generated)
+# AI planning, UI prototypes & Graphify artifacts (never commit internal local graph reports)
 .gemini/plans/
 _prototypes/
-graphify-out/*
-!graphify-out/GRAPH_REPORT.md
+graphify-out/
 
 # OS / Editor
 .DS_Store

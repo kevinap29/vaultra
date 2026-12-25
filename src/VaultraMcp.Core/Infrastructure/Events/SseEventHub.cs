@@ -12,15 +12,49 @@ public sealed record SseEventMessage(long Id, string EventName, string DataJson)
 public interface ISseEventBroadcaster
 {
     void Publish(string eventName, object payload);
+    void DisconnectSession(string sessionId);
     IAsyncEnumerable<SseEventMessage> SubscribeAsync(CancellationToken ct);
     Task StreamToResponseAsync(HttpContext context, CancellationToken ct);
+    Task StreamToResponseAsync(
+        HttpContext context,
+        string? sessionId,
+        DateTime? expiresUtc,
+        Func<CancellationToken, Task<bool>>? verifySessionActiveAsync,
+        CancellationToken ct);
 }
 
 public sealed class SseEventHub : ISseEventBroadcaster
 {
+    public const int MaxTotalSubscribers = 32;
+    public const int MaxSubscribersPerSession = 8;
+
+    private const int SessionReverifyTickModulo = 4;
+    private const string TooManyStreamsJson =
+        """{"error":"too_many_streams","message":"Maximum concurrent event streams reached."}""";
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly ConcurrentDictionary<Guid, Channel<SseEventMessage>> _subscribers = new();
+
+    private readonly Lock _capacityLock = new();
+    private readonly ConcurrentDictionary<Guid, SseSubscriber> _subscribers = new();
+    private readonly TimeSpan _keepaliveInterval;
     private long _sequence;
+
+    public SseEventHub()
+        : this(TimeSpan.FromSeconds(15))
+    {
+    }
+
+    internal SseEventHub(TimeSpan keepaliveInterval)
+    {
+        _keepaliveInterval = keepaliveInterval > TimeSpan.Zero ? keepaliveInterval : TimeSpan.FromSeconds(15);
+    }
+
+    private sealed record SseSubscriber(
+        Guid ConnectionId,
+        string? SessionId,
+        DateTime? ExpiresUtc,
+        CancellationTokenSource DisconnectCts,
+        Channel<SseEventMessage> Channel);
 
     public int SubscriberCount => _subscribers.Count;
 
@@ -32,45 +66,85 @@ public sealed class SseEventHub : ISseEventBroadcaster
 
         foreach (var kv in _subscribers)
         {
-            if (!kv.Value.Writer.TryWrite(message) && kv.Value.Reader.Completion.IsCompleted)
+            if (!kv.Value.Channel.Writer.TryWrite(message) && kv.Value.Channel.Reader.Completion.IsCompleted)
             {
                 _subscribers.TryRemove(kv.Key, out _);
             }
         }
     }
 
-    public IAsyncEnumerable<SseEventMessage> SubscribeAsync(CancellationToken ct)
+    public void DisconnectSession(string sessionId)
     {
-        var subscriberId = Guid.NewGuid();
-        var channel = Channel.CreateBounded<SseEventMessage>(new BoundedChannelOptions(128)
+        if (string.IsNullOrWhiteSpace(sessionId))
         {
-            FullMode = BoundedChannelFullMode.DropOldest,
-            SingleReader = true,
-            SingleWriter = false
-        });
+            return;
+        }
 
-        _subscribers[subscriberId] = channel;
-        var registration = ct.Register(() =>
+        foreach (var kv in _subscribers)
         {
-            _subscribers.TryRemove(subscriberId, out _);
-            channel.Writer.TryComplete();
-        });
+            if (string.Equals(kv.Value.SessionId, sessionId, StringComparison.Ordinal) &&
+                _subscribers.TryRemove(kv.Key, out var subscriber))
+            {
+                try
+                {
+                    subscriber.DisconnectCts.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
 
-        return ReadSubscriptionAsync(subscriberId, channel, registration, ct);
+                subscriber.Channel.Writer.TryComplete();
+            }
+        }
     }
 
+    public IAsyncEnumerable<SseEventMessage> SubscribeAsync(CancellationToken ct)
+    {
+        if (!TryRegisterSubscriber(sessionId: null, expiresUtc: null, out var subscriber))
+        {
+            throw new InvalidOperationException("Maximum concurrent SSE subscribers reached.");
+        }
+
+        var registration = ct.Register(() => RemoveAndComplete(subscriber));
+        return ReadSubscriptionAsync(subscriber, registration, ct);
+    }
+
+    public Task StreamToResponseAsync(HttpContext context, CancellationToken ct) =>
+        StreamToResponseAsync(context, sessionId: null, expiresUtc: null, verifySessionActiveAsync: null, ct);
+
     /// <summary>
-    /// Streams Server-Sent Events to an HTTP response with <see cref="SemaphoreSlim"/>-serialized writes,
+    /// Streams Server-Sent Events to an HTTP response with bounded concurrency caps,
+    /// <see cref="SemaphoreSlim"/>-serialized writes, session revocation/expiry enforcement,
     /// periodic keepalives, and eager subscriber cleanup on disconnect.
     /// </summary>
-    public async Task StreamToResponseAsync(HttpContext context, CancellationToken ct)
+    public async Task StreamToResponseAsync(
+        HttpContext context,
+        string? sessionId,
+        DateTime? expiresUtc,
+        Func<CancellationToken, Task<bool>>? verifySessionActiveAsync,
+        CancellationToken ct)
     {
+        if (expiresUtc.HasValue && DateTime.UtcNow >= expiresUtc.Value)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        // Enforce total & per-session concurrency limits BEFORE writing text/event-stream headers
+        if (!TryRegisterSubscriber(sessionId, expiresUtc, out var subscriber))
+        {
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            context.Response.ContentType = "application/json; charset=utf-8";
+            await context.Response.WriteAsync(TooManyStreamsJson, ct).ConfigureAwait(false);
+            return;
+        }
+
         context.Response.Headers["Content-Type"] = "text/event-stream; charset=utf-8";
         context.Response.Headers["Cache-Control"] = "no-cache, no-store";
         context.Response.Headers["X-Accel-Buffering"] = "no";
 
         using var writeLock = new SemaphoreSlim(1, 1);
-        using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct, subscriber.DisconnectCts.Token);
 
         async Task<bool> TryWriteSseAsync(string payload, CancellationToken token)
         {
@@ -99,7 +173,6 @@ public sealed class SseEventHub : ISseEventBroadcaster
             }
         }
 
-        var subscription = SubscribeAsync(streamCts.Token);
         Task? keepaliveTask = null;
 
         try
@@ -111,11 +184,38 @@ public sealed class SseEventHub : ISseEventBroadcaster
 
             keepaliveTask = Task.Run(async () =>
             {
-                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+                using var timer = new PeriodicTimer(_keepaliveInterval);
+                var tickCount = 0;
                 try
                 {
                     while (await timer.WaitForNextTickAsync(streamCts.Token).ConfigureAwait(false))
                     {
+                        if (expiresUtc.HasValue && DateTime.UtcNow >= expiresUtc.Value)
+                        {
+                            await streamCts.CancelAsync().ConfigureAwait(false);
+                            break;
+                        }
+
+                        tickCount++;
+                        if (verifySessionActiveAsync is not null && tickCount % SessionReverifyTickModulo == 0)
+                        {
+                            bool stillActive;
+                            try
+                            {
+                                stillActive = await verifySessionActiveAsync(streamCts.Token).ConfigureAwait(false);
+                            }
+                            catch (Exception ex) when (ex is not OperationCanceledException)
+                            {
+                                stillActive = false;
+                            }
+
+                            if (!stillActive)
+                            {
+                                await streamCts.CancelAsync().ConfigureAwait(false);
+                                break;
+                            }
+                        }
+
                         if (!await TryWriteSseAsync(": keepalive\n\n", streamCts.Token).ConfigureAwait(false))
                         {
                             await streamCts.CancelAsync().ConfigureAwait(false);
@@ -128,8 +228,13 @@ public sealed class SseEventHub : ISseEventBroadcaster
                 }
             }, CancellationToken.None);
 
-            await foreach (var evt in subscription.ConfigureAwait(false))
+            await foreach (var evt in subscriber.Channel.Reader.ReadAllAsync(streamCts.Token).ConfigureAwait(false))
             {
+                if (expiresUtc.HasValue && DateTime.UtcNow >= expiresUtc.Value)
+                {
+                    break;
+                }
+
                 var frame = new StringBuilder()
                     .Append("id: ").Append(evt.Id).Append('\n')
                     .Append("event: ").Append(evt.EventName).Append('\n')
@@ -147,6 +252,7 @@ public sealed class SseEventHub : ISseEventBroadcaster
         }
         finally
         {
+            RemoveAndComplete(subscriber);
             await streamCts.CancelAsync().ConfigureAwait(false);
             if (keepaliveTask is not null)
             {
@@ -158,18 +264,80 @@ public sealed class SseEventHub : ISseEventBroadcaster
                 {
                 }
             }
+
+            subscriber.DisconnectCts.Dispose();
         }
     }
 
+    private bool TryRegisterSubscriber(string? sessionId, DateTime? expiresUtc, out SseSubscriber subscriber)
+    {
+        lock (_capacityLock)
+        {
+            if (_subscribers.Count >= MaxTotalSubscribers)
+            {
+                subscriber = null!;
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(sessionId))
+            {
+                var sessionCount = 0;
+                foreach (var existing in _subscribers.Values)
+                {
+                    if (string.Equals(existing.SessionId, sessionId, StringComparison.Ordinal))
+                    {
+                        sessionCount++;
+                        if (sessionCount >= MaxSubscribersPerSession)
+                        {
+                            subscriber = null!;
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            var connectionId = Guid.NewGuid();
+            var channel = Channel.CreateBounded<SseEventMessage>(new BoundedChannelOptions(128)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = false
+            });
+
+            subscriber = new SseSubscriber(
+                connectionId,
+                string.IsNullOrWhiteSpace(sessionId) ? null : sessionId,
+                expiresUtc,
+                new CancellationTokenSource(),
+                channel);
+
+            _subscribers[connectionId] = subscriber;
+            return true;
+        }
+    }
+
+    private void RemoveAndComplete(SseSubscriber subscriber)
+    {
+        _subscribers.TryRemove(subscriber.ConnectionId, out _);
+        try
+        {
+            subscriber.DisconnectCts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        subscriber.Channel.Writer.TryComplete();
+    }
+
     private async IAsyncEnumerable<SseEventMessage> ReadSubscriptionAsync(
-        Guid subscriberId,
-        Channel<SseEventMessage> channel,
+        SseSubscriber subscriber,
         CancellationTokenRegistration registration,
         [EnumeratorCancellation] CancellationToken ct)
     {
         try
         {
-            await foreach (var item in channel.Reader.ReadAllAsync(ct).ConfigureAwait(false))
+            await foreach (var item in subscriber.Channel.Reader.ReadAllAsync(ct).ConfigureAwait(false))
             {
                 yield return item;
             }
@@ -177,8 +345,8 @@ public sealed class SseEventHub : ISseEventBroadcaster
         finally
         {
             registration.Dispose();
-            _subscribers.TryRemove(subscriberId, out _);
-            channel.Writer.TryComplete();
+            RemoveAndComplete(subscriber);
+            subscriber.DisconnectCts.Dispose();
         }
     }
 }
