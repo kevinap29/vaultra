@@ -18,6 +18,14 @@
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-6366f1.svg" />
   <img alt="MCP 1.4.2" src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-f59e0b.svg" />
   <img alt="SvelteKit 3 / Svelte 5" src="https://img.shields.io/badge/Dashboard-SvelteKit%203%20%2F%20Svelte%205-818cf8.svg" />
+  <a href="https://kevinap29.github.io/vaultra/demo/"><img alt="Live Demo" src="https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20UI-10b981.svg" /></a>
+  <a href="https://github.com/sponsors/kevinap29"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" /></a>
+</p>
+
+<p align="center">
+  <a href="https://kevinap29.github.io/vaultra/demo/">
+    <img src="website/static/og-image.png" alt="Vaultra MCP — Pluggable Local-First Memory Vault & Operator Dashboard" width="760" />
+  </a>
 </p>
 
 ---
@@ -202,7 +210,21 @@ dotnet test VaultraMcp.slnx -c Release --no-build
 - [Contributing Guide](CONTRIBUTING.md)
 - [Repository Guidelines (`AGENTS.md`)](AGENTS.md)
 
-## Support & License
+## Support & Sponsor
+
+**Vaultra MCP** is 100% free and open-source under the [Apache License 2.0](LICENSE). Your sponsorship directly funds:
+- **Dev Hardware Goal:** Upgrading to a new development laptop for building, compiling, and cross-platform testing open-source MCP & AI agent tools (**Vaultra**, **Haspra**, and upcoming projects).
+- **Binary Signing & Distribution:** Windows Code Signing & Apple Developer Notarization so local binaries run without OS warnings.
+- **New Community Providers:** Accelerating `pgvector`, `Chroma`, `Voyage AI`, and `Cohere` plugins.
+
+| Channel | Best For | Link |
+| :--- | :--- | :--- |
+| **GitHub Sponsors** | Monthly or one-time (with GitHub corporate invoicing) | [github.com/sponsors/kevinap29](https://github.com/sponsors/kevinap29) |
+| **Ko-fi** | Global one-time support (PayPal / Cards) | [ko-fi.com/kevinap29](https://ko-fi.com/kevinap29) |
+| **Trakteer** | Indonesia local support (QRIS / GoPay / OVO / DANA) | [trakteer.id/kevinap29](https://trakteer.id/kevinap29) |
+
+> **Need a custom `IMemoryStore` plugin or team deployment support?** Reach out via [GitHub Discussions](https://github.com/kevinap29/vaultra/discussions) or [mainapidev.web.id](https://mainapidev.web.id).
+
+## License
 
 Released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution details.
-If Vaultra MCP saves you time, you can support ongoing development on [Ko-fi](https://ko-fi.com/kevinap29) or [Trakteer](https://trakteer.id/kevinap29).

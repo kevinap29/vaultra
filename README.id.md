@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>Bahasa Indonesia</strong>
+  <a href="README.md">English</a> · <strong>Bahasa Indonesia</strong> · <a href="https://kevinap29.github.io/vaultra/">Website Dokumentasi</a> · <a href="https://kevinap29.github.io/vaultra/changelog/">Changelog</a> · <a href="https://kevinap29.github.io/vaultra/demo/">Demo Interaktif</a>
 </p>
 
 <p align="center">
@@ -18,6 +18,14 @@
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-6366f1.svg" />
   <img alt="MCP 1.4.2" src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-f59e0b.svg" />
   <img alt="SvelteKit 3 / Svelte 5" src="https://img.shields.io/badge/Dashboard-SvelteKit%203%20%2F%20Svelte%205-818cf8.svg" />
+  <a href="https://kevinap29.github.io/vaultra/demo/"><img alt="Live Demo" src="https://img.shields.io/badge/Live%20Demo-Try%20Interactive%20UI-10b981.svg" /></a>
+  <a href="https://github.com/sponsors/kevinap29"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" /></a>
+</p>
+
+<p align="center">
+  <a href="https://kevinap29.github.io/vaultra/demo/">
+    <img src="website/static/og-image.png" alt="Vaultra MCP — Vault Memori Lokal Pluggable & Dasbor Operator" width="760" />
+  </a>
 </p>
 
 ---
@@ -152,11 +160,31 @@ vaultra update [options]                       Perbarui CLI vaultra ke rilis ter
 ---
 
 ## Dokumentasi
-- [Changelog](CHANGELOG.md)
+- [Website Dokumentasi & Demo Interaktif](https://kevinap29.github.io/vaultra/)
+- [Changelog](CHANGELOG.md) ([Web Changelog](https://kevinap29.github.io/vaultra/changelog/))
 - [Panduan Instalasi Lengkap (ID)](docs/INSTALLATION.id.md) · [Installation Guide (EN)](docs/INSTALLATION.md)
 - [README English](README.md)
 - [Konfigurasi Provider & Plugin (EN)](docs/PROVIDERS.md)
 - [Panduan Migrasi dari Central Memory MCP (EN)](docs/MIGRATION-FROM-CENTRAL-MEMORY.md)
 - [Kebijakan Keamanan (`SECURITY.md`)](SECURITY.md)
 - [Panduan Kontribusi (EN)](CONTRIBUTING.md)
-- [Lisensi Apache 2.0](LICENSE) · [NOTICE](NOTICE)
+- [Panduan Repositori (`AGENTS.md`)](AGENTS.md)
+
+## Dukung & Sponsor
+
+**Vaultra MCP** 100% gratis dan open-source di bawah [Lisensi Apache 2.0](LICENSE). Dukungan sponsor kamu langsung mendanai:
+- **Target Hardware Dev:** Upgrade ke laptop development baru untuk membangun, mengompilasi, dan menguji lintas platform berbagai tool MCP & AI agent open-source (**Vaultra**, **Haspra**, dan proyek berikutnya).
+- **Signing & Distribusi Biner:** Windows Code Signing & Apple Developer Notarization agar biner lokal dapat dijalankan tanpa peringatan OS.
+- **Provider Komunitas Baru:** Mempercepat pengembangan plugin `pgvector`, `Chroma`, `Voyage AI`, dan `Cohere`.
+
+| Kanal | Cocok Untuk | Tautan |
+| :--- | :--- | :--- |
+| **GitHub Sponsors** | Bulanan atau sekali bayar (mendukung invoice korporat GitHub) | [github.com/sponsors/kevinap29](https://github.com/sponsors/kevinap29) |
+| **Ko-fi** | Dukungan global sekali bayar (PayPal / Kartu) | [ko-fi.com/kevinap29](https://ko-fi.com/kevinap29) |
+| **Trakteer** | Dukungan lokal Indonesia (QRIS / GoPay / OVO / DANA) | [trakteer.id/kevinap29](https://trakteer.id/kevinap29) |
+
+> **Butuh plugin `IMemoryStore` kustom atau dukungan deployment tim?** Hubungi melalui [GitHub Discussions](https://github.com/kevinap29/vaultra/discussions) atau [mainapidev.web.id](https://mainapidev.web.id).
+
+## Lisensi
+
+Dirilis di bawah [Lisensi Apache 2.0](LICENSE). Lihat [NOTICE](NOTICE) untuk detail atribusi.
