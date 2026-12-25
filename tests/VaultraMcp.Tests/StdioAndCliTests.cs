@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using ModelContextProtocol.Client;
 using VaultraMcp.Core.Common;
 using VaultraMcp.Core.Common.Security;
 using VaultraMcp.Server;
@@ -417,6 +418,118 @@ public sealed class StdioAndCliTests
                     }
                 }
             }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task StdioClient_ListToolsAsync_ExposesExpectedAnnotationsAndBehavioralDescriptions()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"vaultra-stdio-meta-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var configPath = Path.Combine(tempDir, "vaultra-stdio-meta.json");
+            await File.WriteAllTextAsync(configPath, JsonSerializer.Serialize(new
+            {
+                Vaultra = new
+                {
+                    Mode = "stdio",
+                    ControlPlaneSqlitePath = Path.Combine(tempDir, "control.db"),
+                    Storage = new
+                    {
+                        Provider = "sqlite",
+                        DefaultNamespace = "default",
+                        Sqlite = new { DbPath = Path.Combine(tempDir, "store.db") }
+                    },
+                    Embedding = new { Provider = "none" }
+                }
+            }));
+
+            var serverDll = typeof(Program).Assembly.Location;
+            Assert.True(File.Exists(serverDll), $"Server assembly not found at '{serverDll}'.");
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var transport = new StdioClientTransport(new StdioClientTransportOptions
+            {
+                Name = "vaultra-stdio-meta-test",
+                Command = "dotnet",
+                Arguments = [serverDll, "--stdio", "--config", configPath]
+            });
+
+            await using var client = await McpClient.CreateAsync(transport, cancellationToken: cts.Token);
+            var tools = await client.ListToolsAsync(cancellationToken: cts.Token);
+            var byName = tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+
+            Assert.Equal(4, byName.Count);
+
+            // 1. memory_search
+            var search = Assert.Contains("memory_search", byName);
+            var searchAnn = search.ProtocolTool.Annotations;
+            Assert.NotNull(searchAnn);
+            Assert.Equal("Search Memories", searchAnn.Title);
+            Assert.True(searchAnn.ReadOnlyHint);
+            Assert.False(searchAnn.DestructiveHint);
+            Assert.True(searchAnn.IdempotentHint);
+            Assert.False(searchAnn.OpenWorldHint);
+            Assert.Contains("Read-only", search.Description, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("search_mode", search.Description, StringComparison.Ordinal);
+            Assert.Contains("include_global", search.Description, StringComparison.Ordinal);
+            Assert.Contains("min_score", search.Description, StringComparison.Ordinal);
+            Assert.Contains("descending", search.Description, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("hits: []", search.Description, StringComparison.Ordinal);
+
+            // 2. memory_store
+            var store = Assert.Contains("memory_store", byName);
+            var storeAnn = store.ProtocolTool.Annotations;
+            Assert.NotNull(storeAnn);
+            Assert.Equal("Store Memory", storeAnn.Title);
+            Assert.False(storeAnn.ReadOnlyHint);
+            Assert.False(storeAnn.DestructiveHint);
+            Assert.True(storeAnn.IdempotentHint);
+            Assert.False(storeAnn.OpenWorldHint);
+            Assert.Contains("Secret-Guard", store.Description, StringComparison.Ordinal);
+            Assert.Contains("IsError=true", store.Description, StringComparison.Ordinal);
+            Assert.Contains("UUIDv5", store.Description, StringComparison.Ordinal);
+            Assert.Contains("overwrites/replaces", store.Description, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Obsidian Mode B", store.Description, StringComparison.Ordinal);
+            Assert.Contains("Bearer auth", store.Description, StringComparison.OrdinalIgnoreCase);
+
+            // 3. memory_forget
+            var forget = Assert.Contains("memory_forget", byName);
+            var forgetAnn = forget.ProtocolTool.Annotations;
+            Assert.NotNull(forgetAnn);
+            Assert.Equal("Forget Memory", forgetAnn.Title);
+            Assert.False(forgetAnn.ReadOnlyHint);
+            Assert.True(forgetAnn.DestructiveHint);
+            Assert.True(forgetAnn.IdempotentHint);
+            Assert.False(forgetAnn.OpenWorldHint);
+            Assert.Contains("AllowRemoteDelete=true", forget.Description, StringComparison.Ordinal);
+            Assert.Contains("confirm=false", forget.Description, StringComparison.Ordinal);
+            Assert.Contains("confirm=true", forget.Description, StringComparison.Ordinal);
+            Assert.Contains("DeleteRemovedFiles", forget.Description, StringComparison.Ordinal);
+            Assert.Contains("IsError=true", forget.Description, StringComparison.Ordinal);
+
+            // 4. memory_status
+            var status = Assert.Contains("memory_status", byName);
+            var statusAnn = status.ProtocolTool.Annotations;
+            Assert.NotNull(statusAnn);
+            Assert.Equal("Memory Server Status", statusAnn.Title);
+            Assert.True(statusAnn.ReadOnlyHint);
+            Assert.False(statusAnn.DestructiveHint);
+            Assert.True(statusAnn.IdempotentHint);
+            Assert.False(statusAnn.OpenWorldHint);
+            Assert.Contains("read-only", status.Description, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("allowed_categories", status.Description, StringComparison.Ordinal);
+            Assert.Contains("capabilities", status.Description, StringComparison.Ordinal);
         }
         finally
         {
