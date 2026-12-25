@@ -38,7 +38,7 @@ RUN dotnet publish src/VaultraMcp.Server/VaultraMcp.Server.csproj \
     && cp db/migrations/*.sql /app/publish/db/migrations/
 
 # Stage 3: Lean non-root runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 
 RUN apt-get update \
