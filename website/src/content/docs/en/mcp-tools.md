@@ -564,7 +564,7 @@ Read-only capability discovery tool with no required parameters. AI agents can i
 
 ```json
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "provider": "sqlite",
   "embedding_provider": "onnx",
   "embedding_model": "BAAI/bge-small-en-v1.5",

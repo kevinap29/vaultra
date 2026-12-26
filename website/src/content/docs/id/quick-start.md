@@ -77,7 +77,7 @@ vaultra --version
 ```
 
 ```text
-vaultra v1.0.2
+vaultra v1.0.3
 ```
 
 > **Tips:** Lebih suka memakai container? Langsung lihat panduan profil Docker Compose di [Instalasi, Self-Update & VPS](../installation-update/).
@@ -200,7 +200,7 @@ curl -fsS http://127.0.0.1:8100/healthz
 ```json
 {
   "status": "ok",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "controlPlane": "ok",
   "storageProvider": "sqlite",
   "storageHealthy": true,

@@ -60,7 +60,7 @@ Semua mode server dan perintah pemeliharaan operator tersedia di satu binary (`v
 | `vaultra download-model` | `--preset bge-small-en-v1.5` `--dir <path>` `--force` (`-f`) | Unduh dan verifikasi SHA-256 `model_optimized.onnx` serta `vocab.txt` lewat HTTPS. |
 | `vaultra mirror-sync` | `[--namespace <ns>]` `[--config <path>]` | Jalankan rekonsiliasi penuh satu arah mirror Obsidian/Markdown untuk namespace target. |
 | `vaultra update` | `--check` `--version <vX.Y.Z>` `--yes` (`-y`) `--help` (`-h`) | Cek atau pasang pembaruan dari GitHub Releases secara atomik dengan verifikasi `SHA256SUMS.txt` fail-closed. |
-| `vaultra --version` | `-v`, `version` | Cetak `vaultra v1.0.2` lalu keluar. |
+| `vaultra --version` | `-v`, `version` | Cetak `vaultra v1.0.3` lalu keluar. |
 | `vaultra --help` | `-h`, `help` | Tampilkan ringkasan penggunaan CLI. |
 
 Urutan pembacaan file konfigurasi:

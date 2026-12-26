@@ -138,7 +138,7 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 
 > **Note on Docker Image Tags (`:latest` vs Pinned Versions):**
 > - In `deploy/docker-compose.yml`, the optional `ollama` profile uses `ollama/ollama:latest` so local developers immediately get support for newly released embedding models, and the Dashboard starter snippet displays `ghcr.io/kevinap29/vaultra:latest` for zero-friction onboarding.
-> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra:1.0.2`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
+> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra:1.0.3`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
 
 > Need full step-by-step instructions for **Prebuilt Binaries (Windows/macOS/Linux)**, **Docker**, **Build from Source**, **Ubuntu VPS (`systemd`)**, and **connecting Claude Desktop / Cursor / Antigravity / Gemini Web / Obsidian**? Read the complete [Installation Guide](docs/INSTALLATION.md) ([Panduan Instalasi Bahasa Indonesia](docs/INSTALLATION.id.md)).
 

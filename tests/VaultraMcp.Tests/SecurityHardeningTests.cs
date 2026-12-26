@@ -617,12 +617,93 @@ public sealed class SecurityHardeningTests
 
         var consentCsp = okResp.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains("base-uri 'self'", consentCsp);
-        Assert.Contains("form-action 'self'", consentCsp);
+        Assert.Contains("form-action 'self' https://gemini.google.com;", consentCsp);
+        Assert.DoesNotContain("*", consentCsp);
 
         var dbFactory = factory.Services.GetRequiredService<IDbContextFactory<ControlPlaneDbContext>>();
         await using var db = await dbFactory.CreateDbContextAsync();
         var storedConsent = await db.OAuthConsentRequests.AsNoTracking().SingleAsync();
         Assert.Equal("https://gemini.google.com/app/oauth/callback", storedConsent.RedirectUri);
+    }
+
+    [Fact]
+    public void VaultraOptionsBinder_ReplacesDefaultListsInsteadOfAppending_AndSupportsEmptyFailClosedArrays()
+    {
+        // 1. Higher-precedence 1-element override must replace lower-precedence 4-element defaults without index bleed or append
+        var layeredConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Vaultra:Auth:AllowedRedirectUriPatterns:0"] = "https://*.google.com/*",
+                ["Vaultra:Auth:AllowedRedirectUriPatterns:1"] = "http://127.0.0.1:*/*",
+                ["Vaultra:Auth:AllowedRedirectUriPatterns:2"] = "http://localhost:*/*",
+                ["Vaultra:Auth:AllowedRedirectUriPatterns:3"] = "http://[::1]:*/*",
+                ["Vaultra:Auth:AcceptedPatPrefixes:0"] = "vlt_live_",
+                ["Vaultra:Storage:AllowedCategories:0"] = "blueprint",
+                ["Vaultra:Storage:AllowedCategories:1"] = "decision"
+            })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Vaultra:Auth:AllowedRedirectUriPatterns:0"] = "https://custom-client.example/oauth/cb",
+                ["Vaultra:Auth:AcceptedPatPrefixes:0"] = "custom_pat_",
+                ["Vaultra:Storage:AllowedCategories:0"] = "note"
+            })
+            .Build();
+
+        var overridden = VaultraOptionsBinder.Bind(layeredConfig);
+        Assert.Equal(["https://custom-client.example/oauth/cb"], overridden.Auth.AllowedRedirectUriPatterns);
+        Assert.Equal(["custom_pat_"], overridden.Auth.AcceptedPatPrefixes);
+        Assert.Equal(["note"], overridden.Storage.AllowedCategories);
+
+        // 2. Explicit empty JSON array [] resolves to empty fail-closed list (does not retain Option A defaults)
+        const string emptyArrayJson = """
+        {
+          "Vaultra": {
+            "Auth": {
+              "AllowedRedirectUriPatterns": []
+            }
+          }
+        }
+        """;
+        using var emptyStream = new MemoryStream(Encoding.UTF8.GetBytes(emptyArrayJson));
+        var emptyConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Vaultra:Auth:AllowedRedirectUriPatterns:0"] = "https://*.google.com/*"
+            })
+            .AddJsonStream(emptyStream)
+            .Build();
+
+        var failClosed = VaultraOptionsBinder.Bind(emptyConfig);
+        Assert.Empty(failClosed.Auth.AllowedRedirectUriPatterns);
+        Assert.False(RedirectUriValidator.IsAllowed("https://gemini.google.com/cb", failClosed.Auth.AllowedRedirectUriPatterns, out _));
+
+        // 3. Omitted key or JSON null preserves Option A defaults
+        const string nullArrayJson = """
+        {
+          "Vaultra": {
+            "Auth": {
+              "AllowedRedirectUriPatterns": null
+            }
+          }
+        }
+        """;
+        using var nullStream = new MemoryStream(Encoding.UTF8.GetBytes(nullArrayJson));
+        var nullConfig = new ConfigurationBuilder()
+            .AddJsonStream(nullStream)
+            .Build();
+
+        var preserved = VaultraOptionsBinder.Bind(nullConfig);
+        Assert.Equal(4, preserved.Auth.AllowedRedirectUriPatterns.Count);
+        Assert.Contains("https://*.google.com/*", preserved.Auth.AllowedRedirectUriPatterns);
+
+        // 4. CSP form-action origin sanitizer accepts canonical origins only
+        Assert.True(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("https://gemini.google.com"));
+        Assert.True(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("http://127.0.0.1:8787"));
+        Assert.True(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("http://[::1]:8787"));
+        Assert.False(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("https://*.google.com"));
+        Assert.False(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("https://gemini.google.com/path"));
+        Assert.False(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("https://gemini.google.com; script-src 'unsafe-inline'"));
+        Assert.False(VaultraMcp.Server.Endpoints.OAuthEndpoints.IsSafeCspOrigin("javascript:alert(1)"));
     }
 
     // =========================================================================

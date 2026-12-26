@@ -56,8 +56,12 @@ public static class OAuthEndpoints
                     statusCode: result.StatusCode);
             }
 
+            var formAction = IsSafeCspOrigin(result.RedirectOrigin)
+                ? $"'self' {result.RedirectOrigin}"
+                : "'self'";
+
             context.Response.Headers["Content-Security-Policy"] =
-                $"default-src 'self'; script-src 'nonce-{cspNonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+                $"default-src 'self'; script-src 'nonce-{cspNonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action {formAction}; frame-ancestors 'none'";
 
             context.Response.Cookies.Append(
                 VaultraConstants.OAuthPollCookieName,
@@ -289,6 +293,38 @@ public static class OAuthEndpoints
         }).AllowAnonymous();
 
         return app;
+    }
+
+    internal static bool IsSafeCspOrigin(string? origin)
+    {
+        if (string.IsNullOrWhiteSpace(origin))
+        {
+            return false;
+        }
+
+        foreach (var ch in origin)
+        {
+            if (char.IsWhiteSpace(ch) || char.IsControl(ch) || ch is ';' or '\'' or '"' or '*')
+            {
+                return false;
+            }
+        }
+
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return string.IsNullOrEmpty(uri.UserInfo) &&
+               string.IsNullOrEmpty(uri.Query) &&
+               string.IsNullOrEmpty(uri.Fragment) &&
+               uri.AbsolutePath == "/";
     }
 
     private static void ApplyNoStoreHeaders(HttpResponse response)

@@ -134,7 +134,7 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 
 > **Catatan Soal Tag Docker `:latest` vs Pin Versi:**
 > - Di `deploy/docker-compose.yml`, profil opsional `ollama` memakai `ollama/ollama:latest` supaya developer lokal otomatis mendapat dukungan model embedding terbaru, dan snippet starter di Dashboard menampilkan `ghcr.io/kevinap29/vaultra:latest` agar mudah dicoba.
-> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra:1.0.2`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
+> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra:1.0.3`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
 
 ---
 

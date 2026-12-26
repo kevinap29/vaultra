@@ -54,6 +54,8 @@ RUN mkdir -p /app/data /app/models /app/vault \
 
 USER vaultra
 
+LABEL io.modelcontextprotocol.server.name="io.github.kevinap29/vaultra"
+
 ENV ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_EnableDiagnostics=0 \

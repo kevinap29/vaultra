@@ -1,32 +1,37 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
 	import { EXTERNAL_LINKS } from '#lib/constants.ts';
 	import { appState } from '#lib/state.svelte.ts';
 
-	let dialogEl: HTMLDialogElement | undefined = $state();
 	let t = $derived(appState.t);
 
-	$effect(() => {
-		if (!dialogEl) return;
-		if (appState.supportOpen && !dialogEl.open) {
-			dialogEl.showModal();
-		} else if (!appState.supportOpen && dialogEl.open) {
-			dialogEl.close();
+	const modalDialog: Attachment<HTMLDialogElement> = (el) => {
+		if (appState.supportOpen && !el.open) {
+			el.showModal();
+		} else if (!appState.supportOpen && el.open) {
+			el.close();
 		}
-	});
+
+		return () => {
+			if (el.open) {
+				el.close();
+			}
+		};
+	};
 
 	function handleClose() {
 		appState.supportOpen = false;
 	}
 
 	function handleBackdropClick(e: MouseEvent) {
-		if (e.target === dialogEl) {
+		if (e.target === e.currentTarget) {
 			appState.supportOpen = false;
 		}
 	}
 </script>
 
 <dialog
-	bind:this={dialogEl}
+	{@attach modalDialog}
 	class="m-auto w-[min(480px,calc(100vw-24px))] rounded-2xl border border-zinc-300 bg-white p-0 text-zinc-900 shadow-2xl dark:border-zinc-700 dark:bg-obsidian-surface dark:text-zinc-100"
 	aria-labelledby="support-modal-title"
 	onclose={handleClose}

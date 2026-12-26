@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Voyage AI & Cohere embedding adapters
 - Optional Notion & Knowledge Graph backend plugins
 
+## [1.0.3] - 2026-12-27
+
+### Added
+- **Official MCP Registry & Marketplace Publishing Artifacts:**
+  - Added Official MCP Registry `server.json` manifest (`2025-12-11/server.schema.json`, `io.github.kevinap29/vaultra`, OCI `--stdio` transport).
+  - Added `io.modelcontextprotocol.server.name="io.github.kevinap29/vaultra"` OCI ownership label in `deploy/Dockerfile` and `.github/workflows/release.yml`.
+  - Exported transparent `400x400` PNG logo (`website/static/logo-400.png`) for Official MCP Registry, Docker MCP Registry, and Cline MCP Marketplace.
+
+### Fixed
+- **Chromium OAuth 2.1 Consent Redirect CSP (`OAuth21Service`, `OAuthEndpoints`):** Scoped `GET /oauth/authorize` `Content-Security-Policy` `form-action` strictly to `'self'` plus the single allowlist-validated canonical `redirect_uri` origin (validated by `OAuthEndpoints.IsSafeCspOrigin` rejecting wildcards, paths, queries, fragments, userinfo, quotes, semicolons, and whitespace). Prevents Chromium from blocking cross-origin `302 Found` redirects on `POST /oauth/authorize` while preserving `vlt_oauth_poll` (`HttpOnly; SameSite=Strict`) and Option A defaults.
+- **Replace-Semantics Configuration Binding (`VaultraOptionsBinder`):** Fixed `.NET ConfigurationBinder` list-append behavior and trailing index bleed for `Storage.AllowedCategories`, `Auth.AcceptedPatPrefixes`, and `Auth.AllowedRedirectUriPatterns` across layered `IConfigurationRoot` providers (`appsettings.json`, `vaultra.json`, `.env`). Supports fail-closed empty JSON arrays `[]`, preserves built-in Option A defaults when omitted or `null`, and documents explicit redirect allowlist overrides in `deploy/env.example`. Test suite expanded to **86/86 passing**.
+- **Docs Website Modal Unmount Safety (`SupportModal.svelte`, `SearchModal.svelte`):** Migrated `<dialog>` lifecycle handling to Svelte 5 `{@attach}` attachments with explicit cleanup (`if (el.open) el.close()` + timer teardown) so Top Layer dialogs never remain stuck on client-side unmount.
+
 ## [1.0.2] - 2026-12-26
 
 ### Added
@@ -65,7 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Open-Source Packaging, Docs Website & Bilingual Docs:**
   - Hardened 3-stage `deploy/Dockerfile` (read-only `/app` binaries, writable data/models/vault), `deploy/docker-compose.yml` (`cap_drop: [ALL]`, `no-new-privileges:true`, `sqlite` / `qdrant` / `ollama` profiles), `deploy/systemd/vaultra.service`, SHA-pinned `.github/workflows/{ci,release,pages}.yml` (with Gitleaks secret scanning, NuGet/npm vulnerability checks & GitHub Pages deployment), `.github/FUNDING.yml`, `SECURITY.md`, Apache-2.0 License, bilingual Docs & Changelog Website (`website/`), bilingual `README.md` / `README.id.md`, and step-by-step `docs/INSTALLATION.md` / `docs/INSTALLATION.id.md`.
 
-[Unreleased]: https://github.com/kevinap29/vaultra/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/kevinap29/vaultra/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/kevinap29/vaultra/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kevinap29/vaultra/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/kevinap29/vaultra/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kevinap29/vaultra/releases/tag/v1.0.0

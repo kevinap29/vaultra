@@ -106,7 +106,7 @@ Secara default, `Vaultra.Auth.AllowedRedirectUriPatterns` hanya mengizinkan orig
 }
 ```
 
-> **Peringatan:** Jika kamu menghubungkan web client OAuth lain, tambahkan pola origin callback-nya secara eksplisit. Jangan pernah memasukkan wildcard multi-tenant yang terlalu luas seperti `https://*.googleusercontent.com/*`.
+> **Peringatan:** Jika kamu menghubungkan web client OAuth lain, tambahkan pola origin callback-nya secara eksplisit. Meng-override `AllowedRedirectUriPatterns`, `AcceptedPatPrefixes`, atau `AllowedCategories` di `vaultra.json` atau `.env` memakai **replace semantics** (mengganti default secara bersih tanpa menumpuk; kirim `[]` untuk fail-closed). Jangan pernah memasukkan wildcard multi-tenant yang terlalu luas seperti `https://*.googleusercontent.com/*`.
 
 Melalui **Dasbor → Auth & Connectors**, kamu bisa merotasi client secret OAuth dalam dua mode:
 - **`grace_10m` (default):** Mempertahankan secret lama tetap aktif selama `SecretRotationGraceMinutes` (10 menit) untuk pembaruan konektor tanpa downtime.

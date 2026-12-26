@@ -1,0 +1,55 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kevinap29/vaultra",
+  "title": "Vaultra MCP",
+  "description": "Pluggable local-first AI memory vault for SQLite Hybrid, Qdrant, and Obsidian with 9 MCP tools.",
+  "version": "1.0.3",
+  "websiteUrl": "https://kevinap29.github.io/vaultra/",
+  "repository": {
+    "url": "https://github.com/kevinap29/vaultra",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://kevinap29.github.io/vaultra/logo-400.png",
+      "mimeType": "image/png",
+      "sizes": ["400x400"]
+    },
+    {
+      "src": "https://kevinap29.github.io/vaultra/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/kevinap29/vaultra:1.0.3",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "--stdio"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "Vaultra__Storage__Provider",
+          "description": "Primary storage backend: sqlite (zero-dep Hybrid FTS5+Vector), qdrant, or obsidian.",
+          "default": "sqlite",
+          "choices": ["sqlite", "qdrant", "obsidian"],
+          "isRequired": false
+        },
+        {
+          "name": "Vaultra__Embedding__Provider",
+          "description": "Embedding provider: none (FTS5 instant start), onnx, ollama, openai, or gemini.",
+          "default": "none",
+          "choices": ["none", "onnx", "ollama", "openai", "gemini"],
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

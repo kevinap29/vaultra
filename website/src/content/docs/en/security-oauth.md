@@ -106,7 +106,7 @@ By default, `Vaultra.Auth.AllowedRedirectUriPatterns` permits only Google's host
 }
 ```
 
-> **Warning:** If you integrate another hosted web OAuth client, add its exact origin pattern explicitly. Never add broad multi-tenant wildcards such as `https://*.googleusercontent.com/*`.
+> **Warning:** If you integrate another hosted web OAuth client, add its exact origin pattern explicitly. Overriding `AllowedRedirectUriPatterns`, `AcceptedPatPrefixes`, or `AllowedCategories` in `vaultra.json` or `.env` uses **replace semantics** (cleanly replacing defaults rather than appending; pass `[]` to fail closed). Never add broad multi-tenant wildcards such as `https://*.googleusercontent.com/*`.
 
 From **Dashboard → Auth & Connectors**, you can rotate the OAuth client secret in two modes:
 - **`grace_10m` (default):** Keeps the previous secret valid for `SecretRotationGraceMinutes` (10 minutes) for zero-downtime connector updates.

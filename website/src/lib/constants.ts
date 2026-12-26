@@ -1,6 +1,6 @@
 export const SITE_NAME = 'Vaultra MCP';
-export const APP_VERSION = 'v1.0.2';
-export const TEST_COUNT_RATIO = '85/85';
+export const APP_VERSION = 'v1.0.3';
+export const TEST_COUNT_RATIO = '86/86';
 export const DEFAULT_DOC_SLUG = 'quick-start';
 
 export const SITE_ORIGIN = 'https://kevinap29.github.io';
@@ -172,7 +172,7 @@ export const MCP_TOOLS: readonly McpToolSpec[] = [
 		name: 'memory_status',
 		badge: 'Read · Capabilities',
 		req: '{}',
-		res: '{\n  "version": "1.0.2",\n  "provider": "sqlite",\n  "embedding_provider": "onnx",\n  "embedding_model": "BAAI/bge-small-en-v1.5",\n  "search_modes": ["auto", "hybrid", "semantic", "lexical"],\n  "default_namespace": "default",\n  "allowed_categories": ["blueprint", "decision", "pattern", "note", "reference"],\n  "mirror_enabled": true,\n  "delete_enabled": false,\n  "capabilities": {\n    "supportsVectorSearch": true,\n    "supportsFullTextSearch": true,\n    "supportsHybridSearch": true,\n    "supportsMultipleNamespaces": true,\n    "supportsMarkdownSource": false,\n    "supportsLinks": true,\n    "requiresUuidIds": false,\n    "legacyQdrantFlatCompatible": false\n  }\n}'
+		res: '{\n  "version": "1.0.3",\n  "provider": "sqlite",\n  "embedding_provider": "onnx",\n  "embedding_model": "BAAI/bge-small-en-v1.5",\n  "search_modes": ["auto", "hybrid", "semantic", "lexical"],\n  "default_namespace": "default",\n  "allowed_categories": ["blueprint", "decision", "pattern", "note", "reference"],\n  "mirror_enabled": true,\n  "delete_enabled": false,\n  "capabilities": {\n    "supportsVectorSearch": true,\n    "supportsFullTextSearch": true,\n    "supportsHybridSearch": true,\n    "supportsMultipleNamespaces": true,\n    "supportsMarkdownSource": false,\n    "supportsLinks": true,\n    "requiresUuidIds": false,\n    "legacyQdrantFlatCompatible": false\n  }\n}'
 	}
 ] as const;
 
