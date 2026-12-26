@@ -375,8 +375,8 @@ export function buildMarkdownPreview(hit: MemorySearchHitDto, namespace: string)
 
 export function formatSemVerTag(
 	version: string | null | undefined,
-	fallback = '1.0.2'
+	fallback = '1.0.3'
 ): string {
-	const raw = (version?.trim() || fallback.trim() || '1.0.2').replace(/^v+/i, '');
-	return `v${raw || '1.0.2'}`;
+	const raw = (version?.trim() || fallback.trim() || '1.0.3').replace(/^v+/i, '');
+	return `v${raw || '1.0.3'}`;
 }

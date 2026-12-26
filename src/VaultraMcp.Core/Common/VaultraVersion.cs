@@ -96,7 +96,7 @@ public readonly record struct SemVer(int Major, int Minor, int Patch, string? Pr
 /// </summary>
 public static class VaultraVersion
 {
-    public const string FallbackVersion = "1.0.2";
+    public const string FallbackVersion = "1.0.3";
 
     public static string Current { get; } = ResolveVersion(typeof(VaultraVersion).Assembly);
 

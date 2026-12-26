@@ -101,16 +101,89 @@ export const PLANNED_ROADMAP: readonly RoadmapItem[] = [
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
 	{
+		id: 'v1.0.3',
+		version: 'v1.0.3',
+		date: '2026-12-27',
+		tests: TEST_COUNT_RATIO,
+		badges: ['latest', 'security'],
+		releaseUrl: `${EXTERNAL_LINKS.github}/releases/tag/v1.0.3`,
+		compareUrl: `${EXTERNAL_LINKS.github}/compare/v1.0.2...v1.0.3`,
+		compareLabel: 'v1.0.2...v1.0.3',
+		shaUrl: `${EXTERNAL_LINKS.github}/releases/download/v1.0.3/SHA256SUMS.txt`,
+		hasUpgradeBlock: true,
+		summary: {
+			en: 'Chromium OAuth 2.1 Consent CSP Fix, Replace-Semantics Options Binder, Svelte 5 Dialog Cleanup & Official MCP Registry Artifacts',
+			id: 'Perbaikan CSP Consent OAuth 2.1 Chromium, Binder Opsi Replace-Semantics, Cleanup Dialog Svelte 5 & Artefak Official MCP Registry'
+		},
+		groups: [
+			{
+				category: 'added',
+				items: [
+					{
+						lead: {
+							en: 'Official MCP Registry & Marketplace Artifacts:',
+							id: 'Artefak Official MCP Registry & Marketplace:'
+						},
+						text: {
+							en: 'Added `server.json` (`2025-12-11/server.schema.json`), `io.modelcontextprotocol.server.name="io.github.kevinap29/vaultra"` OCI label in `deploy/Dockerfile` and `.github/workflows/release.yml`, and transparent `400x400` PNG icon (`website/static/logo-400.png`).',
+							id: 'Menambahkan `server.json` (`2025-12-11/server.schema.json`), label OCI `io.modelcontextprotocol.server.name="io.github.kevinap29/vaultra"` di `deploy/Dockerfile` & `.github/workflows/release.yml`, serta ikon PNG transparan `400x400` (`website/static/logo-400.png`).'
+						}
+					}
+				]
+			},
+			{
+				category: 'security',
+				items: [
+					{
+						lead: {
+							en: 'Scoped OAuth 2.1 Consent `form-action` CSP:',
+							id: 'Pembatasan CSP `form-action` Consent OAuth 2.1:'
+						},
+						text: {
+							en: 'Scoped `GET /oauth/authorize` `Content-Security-Policy` `form-action` strictly to `\'self\'` plus the single allowlist-validated canonical `redirect_uri` origin (verified via `OAuthEndpoints.IsSafeCspOrigin`), fixing Chromium cross-origin `302 Found` redirect blocks without weakening `vlt_oauth_poll` (`HttpOnly; SameSite=Strict`) or Option A defaults.',
+							id: 'Membatasi `Content-Security-Policy` `form-action` pada `GET /oauth/authorize` secara ketat ke `\'self\'` ditambah satu origin `redirect_uri` kanonis yang sudah lolos allowlist (terverifikasi `OAuthEndpoints.IsSafeCspOrigin`), memperbaiki blokir redirect `302 Found` lintas-origin di Chromium tanpa melemahkan `vlt_oauth_poll` (`HttpOnly; SameSite=Strict`) maupun default Option A.'
+						}
+					},
+					{
+						lead: {
+							en: 'Replace-Semantics `VaultraOptionsBinder`:',
+							id: '`VaultraOptionsBinder` Berbasis Replace-Semantics:'
+						},
+						text: {
+							en: 'Replaced default .NET `ConfigurationBinder` list-append behavior for `Storage.AllowedCategories`, `Auth.AcceptedPatPrefixes`, and `Auth.AllowedRedirectUriPatterns` across layered `IConfigurationRoot` providers — preventing trailing index bleed from `appsettings.json`, supporting fail-closed empty JSON arrays `[]`, and keeping Option A defaults when omitted or `null` (`86/86` tests passing).',
+							id: 'Mengganti perilaku list-append bawaan .NET `ConfigurationBinder` untuk `Storage.AllowedCategories`, `Auth.AcceptedPatPrefixes`, dan `Auth.AllowedRedirectUriPatterns` lintas provider `IConfigurationRoot` — mencegah kebocoran indeks sisa dari `appsettings.json`, mendukung array JSON kosong `[]` fail-closed, dan menjaga default Option A saat tidak diisi atau `null` (`86/86` tes lulus).'
+						}
+					}
+				]
+			},
+			{
+				category: 'fixed',
+				items: [
+					{
+						lead: {
+							en: 'Svelte 5 `{@attach}` Dialog Unmount Cleanup:',
+							id: 'Cleanup Unmount Dialog Svelte 5 `{@attach}`:'
+						},
+						text: {
+							en: 'Refactored `SupportModal.svelte` and `SearchModal.svelte` to use Svelte 5 `{@attach}` attachments with explicit `el.close()` and timer teardown on unmount so Top Layer dialogs cannot remain stuck during client-side navigation.',
+							id: 'Merefaktor `SupportModal.svelte` dan `SearchModal.svelte` ke attachment Svelte 5 `{@attach}` dengan pembersihan eksplisit `el.close()` dan timer saat unmount agar dialog Top Layer tidak pernah tertinggal saat navigasi sisi klien.'
+						}
+					}
+				]
+			}
+		]
+	},
+	{
 		id: 'v1.0.2',
 		version: 'v1.0.2',
 		date: '2026-12-26',
-		tests: TEST_COUNT_RATIO,
-		badges: ['latest', 'security'],
+		tests: '85/85',
+		badges: ['security'],
 		releaseUrl: `${EXTERNAL_LINKS.github}/releases/tag/v1.0.2`,
 		compareUrl: `${EXTERNAL_LINKS.github}/compare/v1.0.1...v1.0.2`,
 		compareLabel: 'v1.0.1...v1.0.2',
 		shaUrl: `${EXTERNAL_LINKS.github}/releases/download/v1.0.2/SHA256SUMS.txt`,
-		hasUpgradeBlock: true,
+		hasUpgradeBlock: false,
 		summary: {
 			en: 'Full 9-Tool MCP Lifecycle, JSON Schema 2020-12 + `outputSchema` Precision, Batch Delete & Linux Installer Tar-Root Fix',
 			id: 'Siklus Hidup 9 Tool MCP Lengkap, Presisi JSON Schema 2020-12 + `outputSchema`, Hapus Batch & Perbaikan Tar-Root Installer Linux'

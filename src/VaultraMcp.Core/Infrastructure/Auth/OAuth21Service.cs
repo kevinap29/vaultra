@@ -36,7 +36,8 @@ public sealed record OAuthAuthorizeStartOutput(
     string? HtmlBody,
     string? ErrorCode,
     string? ErrorDescription,
-    int? RetryAfterSeconds = null);
+    int? RetryAfterSeconds = null,
+    string? RedirectOrigin = null);
 
 public sealed record OAuthAuthorizeDecisionOutput(
     int StatusCode,
@@ -277,13 +278,16 @@ public sealed partial class OAuth21Service(
             input.HasAdminSession,
             input.CspNonce);
 
+        var redirectOrigin = parsedRedirectUri!.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+
         return new OAuthAuthorizeStartOutput(
             StatusCodes.Status200OK,
             reqId,
             pollToken,
             html,
             null,
-            null);
+            null,
+            RedirectOrigin: redirectOrigin);
     }
 
     public async Task<OAuthAuthorizeDecisionOutput> SubmitAuthorizeDecisionAsync(

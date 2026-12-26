@@ -168,6 +168,7 @@ jobs:
             --label "org.opencontainers.image.description=Vaultra MCP - Pluggable, Local-First Memory Vault for AI Agents" \
             --label "org.opencontainers.image.licenses=Apache-2.0" \
             --label "org.opencontainers.image.revision=${SHORT_SHA}" \
+            --label "io.modelcontextprotocol.server.name=io.github.kevinap29/vaultra" \
             "${TAGS[@]}" \
             --push \
             .

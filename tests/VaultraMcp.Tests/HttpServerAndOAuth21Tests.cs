@@ -176,7 +176,8 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Equal("same-origin", authPage.Headers.GetValues("Referrer-Policy").Single());
         var consentCsp = authPage.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains("base-uri 'self'", consentCsp);
-        Assert.Contains("form-action 'self'", consentCsp);
+        Assert.Contains("form-action 'self' https://gemini.google.com;", consentCsp);
+        Assert.DoesNotContain("*", consentCsp);
         var pollCookies = authPage.Headers.GetValues("Set-Cookie").ToArray();
         Assert.Contains(pollCookies, c => c.Contains("vlt_oauth_poll=", StringComparison.Ordinal) &&
                                           c.Contains("samesite=strict", StringComparison.OrdinalIgnoreCase) &&

@@ -29,7 +29,7 @@ public static class ServiceCollectionExtensions
 
     public static VaultraOptions ResolveEffectiveOptions(IConfiguration configuration)
     {
-        var opts = configuration.GetSection(VaultraOptions.SectionName).Get<VaultraOptions>() ?? new VaultraOptions();
+        var opts = VaultraOptionsBinder.Bind(configuration);
         EmbeddingPresetCatalog.ApplyPresetIfSpecified(opts.Embedding);
         return opts;
     }
@@ -38,7 +38,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.Configure<VaultraOptions>(configuration.GetSection(VaultraOptions.SectionName));
+        services.Configure<VaultraOptions>(opts => VaultraOptionsBinder.Bind(configuration, opts));
         services.PostConfigure<VaultraOptions>(opts => EmbeddingPresetCatalog.ApplyPresetIfSpecified(opts.Embedding));
 
         // Built-in embedding presets for /admin/api/providers
