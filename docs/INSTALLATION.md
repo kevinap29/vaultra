@@ -35,7 +35,7 @@ No `.NET SDK` or `Node.js` required.
      ```
    - Windows PowerShell:
      ```powershell
-     Get-FileHash .\vaultra-v1.0.3-win-x64.zip -Algorithm SHA256
+     Get-FileHash .\vaultra-v1.0.4-win-x64.zip -Algorithm SHA256
      ```
 3. **Extract** the archive and add the folder to your `PATH` (keep the `db/migrations/` directory next to the `vaultra` binary).
 4. **Initialize your starter config:**
@@ -71,8 +71,29 @@ No `.NET SDK` or `Node.js` required.
 
 ## Option 2 — Docker & Docker Compose
 
-### Step 1: Prepare Environment
+### Option 2A: Standalone `docker run` (GHCR — No Git Clone Needed)
 ```bash
+# 1. Pull pinned release image and generate an OwnerPassphraseHash
+docker pull ghcr.io/kevinap29/vaultra:1.0.4
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+
+# 2. Run HTTP + Operator Dashboard on 127.0.0.1:8100 (zero-dep SQLite default)
+docker run -d --name vaultra --restart unless-stopped \
+  --cap-drop=ALL --security-opt no-new-privileges:true --memory=448m \
+  -p 127.0.0.1:8100:8100 \
+  -v vaultra-data:/app/data \
+  -e Vaultra__Auth__OwnerPassphraseHash='<PASTE_HASH_HERE>' \
+  ghcr.io/kevinap29/vaultra:1.0.4
+
+# Or run as a local --stdio MCP container (matches server.json OCI manifest):
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+```
+
+### Option 2B: Docker Compose Profiles (`sqlite`, `qdrant`, `ollama`)
+
+### Step 1: Clone & Prepare Environment
+```bash
+git clone https://github.com/kevinap29/vaultra.git && cd vaultra
 cp deploy/env.example deploy/.env
 mkdir -p deploy/data deploy/models deploy/vault
 ```
@@ -106,7 +127,7 @@ Open `http://127.0.0.1:8100/dashboard` and log in with your passphrase.
 ### Why `:latest` Is Used in Optional Ollama Profile & Starter Snippets
 - `deploy/docker-compose.yml` uses `ollama/ollama:latest` in the optional local `ollama` profile so developers immediately get support for newly released local embedding models without manual compose edits.
 - The Dashboard's **Providers & Setup → Docker Compose** starter snippet shows `ghcr.io/kevinap29/vaultra:latest` so first-time users can copy-paste and try the newest release immediately.
-- **Production best practice:** Always replace `:latest` with an immutable semver tag or digest (for example `ghcr.io/kevinap29/vaultra:1.0.3`, `qdrant/qdrant:v1.21.0`, or `ollama/ollama:<specific-version>`) so upgrades are intentional and reproducible.
+- **Production best practice:** Always replace `:latest` with an immutable semver tag or digest (for example `ghcr.io/kevinap29/vaultra:1.0.4`, `qdrant/qdrant:v1.21.0`, or `ollama/ollama:<specific-version>`) so upgrades are intentional and reproducible.
 
 ---
 

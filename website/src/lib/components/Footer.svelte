@@ -84,8 +84,16 @@
 
 			<span class={GROUP_DIVIDER} aria-hidden="true"></span>
 
-			<!-- Group 3: Backlinks -->
+			<!-- Group 3: Ecosystem & Backlinks -->
 			<div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+				<a
+					href={EXTERNAL_LINKS.haspra}
+					target="_blank"
+					rel="noopener noreferrer"
+					class={BACKLINK}
+				>
+					Haspra MCP &#8599;
+				</a>
 				<a
 					href={EXTERNAL_LINKS.mainapidev}
 					target="_blank"

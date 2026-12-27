@@ -145,10 +145,34 @@ How `vaultra update` protects your installation:
 
 ## Docker & Docker Compose Profiles {#docker-compose}
 
-The repository ships a hardened 3-stage `deploy/Dockerfile` (read-only `/app` binaries, writable `/app/data`, `/app/models`, `/app/vault`) and `deploy/docker-compose.yml` enforcing `cap_drop: [ALL]`, `no-new-privileges:true`, and `mem_limit: 448m`.
+Official multi-stage OCI images are published to GitHub Container Registry (`ghcr.io/kevinap29/vaultra`) on every release (read-only `/app` binaries, writable `/app/data`, `/app/models`, `/app/vault`).
+
+**Option A — Standalone `docker run` (No Git Clone Required):**
 
 ```bash
-# 1. Create local env file and persistent host directories
+# 1. Pull pinned release image and generate an OwnerPassphraseHash (masked prompt)
+docker pull ghcr.io/kevinap29/vaultra:1.0.4
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+
+# 2. Start HTTP + Operator Dashboard on 127.0.0.1:8100 (zero-dep SQLite default)
+docker run -d --name vaultra --restart unless-stopped \
+  --cap-drop=ALL --security-opt no-new-privileges:true --memory=448m \
+  -p 127.0.0.1:8100:8100 \
+  -v vaultra-data:/app/data \
+  -e Vaultra__Auth__OwnerPassphraseHash='<PASTE_HASH_HERE>' \
+  ghcr.io/kevinap29/vaultra:1.0.4
+
+# Or run directly as a local --stdio MCP container (matches server.json OCI entry):
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+```
+
+**Option B — Docker Compose Profiles (`sqlite`, `qdrant`, `ollama`):**
+
+The repository ships a hardened 3-stage `deploy/Dockerfile` and `deploy/docker-compose.yml` enforcing `cap_drop: [ALL]`, `no-new-privileges:true`, and `mem_limit: 448m`.
+
+```bash
+# 1. Clone repository, create local env file, and persistent host directories
+git clone https://github.com/kevinap29/vaultra.git && cd vaultra
 cp deploy/env.example deploy/.env
 mkdir -p deploy/data deploy/models deploy/vault
 
@@ -180,7 +204,7 @@ curl -fsS http://127.0.0.1:8100/healthz
 
 ### Image Tags (:latest vs Pinned Versions) {#docker-image-tags}
 
-- **Production deployments:** Always pin immutable SemVer tags such as `ghcr.io/kevinap29/vaultra:1.0.3` (the default in `deploy/docker-compose.yml`) and `qdrant/qdrant:v1.21.0`, or an exact `@sha256:...` digest, for deterministic rollouts.
+- **Production deployments:** Always pin immutable SemVer tags such as `ghcr.io/kevinap29/vaultra:1.0.4` (the default in `deploy/docker-compose.yml`) and `qdrant/qdrant:v1.21.0`, or an exact `@sha256:...` digest, for deterministic rollouts.
 - **Local onboarding & Ollama:** The Dashboard's quick-start Docker snippet displays `ghcr.io/kevinap29/vaultra:latest` for frictionless trials, and the optional `ollama` profile uses `ollama/ollama:latest` so developers receive newly released embedding models without editing Compose files.
 
 ## Production Ubuntu VPS (systemd --user & Reverse Proxy) {#ubuntu-vps-systemd}

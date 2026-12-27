@@ -33,4 +33,4 @@ When exposing Vaultra MCP over a network:
 2. **Passphrase Hygiene:** Generate `OwnerPassphraseHash` using the interactive prompt (`vaultra hash-passphrase`) or `--stdin` rather than passing secrets via command-line arguments.
 3. **Least-Privilege Redirect URIs:** Keep `Vaultra.Auth.AllowedRedirectUriPatterns` scoped strictly to the OAuth client origins you actively use.
 4. **Remote Deletion Guard:** Leave `allow_remote_delete` disabled (`OFF`, the default) unless intentionally needed; `memory_forget` and `memory_forget_batch` both enforce `browse_only` checks and a two-step `confirm = true` preview when enabled.
-5. **Immutable Production Tags:** Pin container images to immutable semver tags (e.g., `ghcr.io/kevinap29/vaultra:1.0.3`) or `@sha256:` digests rather than `:latest`.
+5. **Immutable Production Tags:** Pin container images to immutable semver tags (e.g., `ghcr.io/kevinap29/vaultra:1.0.4`) or `@sha256:` digests rather than `:latest`.

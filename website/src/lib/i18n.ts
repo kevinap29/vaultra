@@ -141,7 +141,7 @@ export const I18N: Record<Lang, Translations> = {
 			'Self-hosted MCP memory server with hybrid SQLite FTS5 + Vector RRF search, optional Qdrant & Obsidian Markdown storage, built-in OAuth 2.1 + PKCE, and SecretGuard protection.',
 		ctaGetStarted: 'Get Started',
 		ctaLiveDemo: 'Interactive Demo',
-		ctaChangelog: 'Changelog v1.0.3',
+		ctaChangelog: 'Changelog v1.0.4',
 
 		archKicker: 'Pluggable Architecture',
 		archTitle: 'One MCP contract, zero vendor lock-in',
@@ -259,7 +259,7 @@ export const I18N: Record<Lang, Translations> = {
 			'Server memori MCP self-hosted dengan pencarian hybrid SQLite FTS5 + Vector RRF, dukungan Qdrant & Obsidian Markdown, OAuth 2.1 + PKCE bawaan, dan proteksi SecretGuard.',
 		ctaGetStarted: 'Mulai Cepat',
 		ctaLiveDemo: 'Demo Interaktif',
-		ctaChangelog: 'Changelog v1.0.3',
+		ctaChangelog: 'Changelog v1.0.4',
 
 		archKicker: 'Arsitektur Pluggable',
 		archTitle: 'Satu kontrak MCP, bebas vendor lock-in',

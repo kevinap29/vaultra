@@ -619,7 +619,7 @@ public sealed class GetClientSnippetsHandler(
         var claudeDesktopStdio = $$"""
 {
   "mcpServers": {
-    "vaultra-memory": {
+    "vaultra": {
       "command": "vaultra",
       "args": ["--stdio", "--config", "/path/to/vaultra.json"]
     }
@@ -630,7 +630,7 @@ public sealed class GetClientSnippetsHandler(
         var cursorStdio = $$"""
 {
   "mcpServers": {
-    "vaultra-memory": {
+    "vaultra": {
       "command": "vaultra",
       "args": ["--stdio"]
     }
@@ -641,7 +641,7 @@ public sealed class GetClientSnippetsHandler(
         var cursorHttp = $$"""
 {
   "mcpServers": {
-    "vaultra-memory": {
+    "vaultra": {
       "url": "{{mcpUrl}}",
       "headers": {
         "Authorization": "Bearer {{patPlaceholder}}"
@@ -654,7 +654,7 @@ public sealed class GetClientSnippetsHandler(
         var antigravityPat = $$"""
 {
   "mcpServers": {
-    "vaultra_memory": {
+    "vaultra": {
       "serverUrl": "{{mcpUrl}}",
       "headers": {
         "Authorization": "Bearer {{patPlaceholder}}"

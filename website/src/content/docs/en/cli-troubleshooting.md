@@ -60,7 +60,7 @@ All server modes and operator maintenance commands live under a single binary (`
 | `vaultra download-model` | `--preset bge-small-en-v1.5` `--dir <path>` `--force` (`-f`) | Download and SHA-256 verify `model_optimized.onnx` and `vocab.txt` over HTTPS. |
 | `vaultra mirror-sync` | `[--namespace <ns>]` `[--config <path>]` | Run full one-way Obsidian/Markdown mirror reconciliation for the target namespace. |
 | `vaultra update` | `--check` `--version <vX.Y.Z>` `--yes` (`-y`) `--help` (`-h`) | Check for or atomically install GitHub Releases with fail-closed `SHA256SUMS.txt` verification. |
-| `vaultra --version` | `-v`, `version` | Print `vaultra v1.0.3` and exit. |
+| `vaultra --version` | `-v`, `version` | Print `vaultra v1.0.4` and exit. |
 | `vaultra --help` | `-h`, `help` | Display CLI usage summary. |
 
 Configuration file resolution order:

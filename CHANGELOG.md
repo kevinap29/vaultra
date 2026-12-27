@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Voyage AI & Cohere embedding adapters
 - Optional Notion & Knowledge Graph backend plugins
 
+## [1.0.4] - 2026-12-27
+
+### Fixed
+- **Standardized `"vaultra"` MCP Server Key (`AdminSlices.cs`, `mcp-clients.md`):** Unified all 4 Operator Dashboard setup snippets (`Claude Desktop`, `Cursor stdio`, `Cursor HTTP`, `Antigravity IDE`) and bilingual `mcp-clients.md` docs from `"vaultra-memory"` / `"vaultra_memory"` to `"vaultra"` so companion SDLC packs (such as Haspra's Built-In SDLC Pack) auto-detect Vaultra reliably without silent-skip mismatches. Verified in `HttpServerAndOAuth21Tests` (**86/86** tests passing). *(Qdrant `PrimaryCollection` remains `"vaultra_memory"`.)*
+
+### Changed
+- **Haspra MCP Ecosystem Pairing & Cross-Links:** Added a **Pairing with Haspra MCP** section to EN/ID `mcp-clients.md`, added Haspra MCP links to `README.md`, `README.id.md`, and the docs website footer, and synced version manifests (`Directory.Build.props`, `VaultraVersion.cs`, `server.json`, `docker-compose.yml`, `frontend/`, `website/`) to `1.0.4`.
+- **Standalone Docker (GHCR) Installation & Security Docs Alignment:** Updated landing page Hero Docker tab (`website/src/lib/constants.ts`), EN/ID `quick-start.md`, `installation-update.md`, `docs/INSTALLATION*.md`, and `README*.md` with copy-pasteable standalone `docker pull` / `docker run` commands (both HTTP `:8100` and OCI `--stdio` without cloning the repo) plus `git clone` prerequisites for Compose profiles, and documented `VaultraOptionsBinder` and scoped OAuth 2.1 consent CSP (`IsSafeCspOrigin`) in EN/ID `security-oauth.md`.
+
 ## [1.0.3] - 2026-12-27
 
 ### Added
@@ -78,7 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Open-Source Packaging, Docs Website & Bilingual Docs:**
   - Hardened 3-stage `deploy/Dockerfile` (read-only `/app` binaries, writable data/models/vault), `deploy/docker-compose.yml` (`cap_drop: [ALL]`, `no-new-privileges:true`, `sqlite` / `qdrant` / `ollama` profiles), `deploy/systemd/vaultra.service`, SHA-pinned `.github/workflows/{ci,release,pages}.yml` (with Gitleaks secret scanning, NuGet/npm vulnerability checks & GitHub Pages deployment), `.github/FUNDING.yml`, `SECURITY.md`, Apache-2.0 License, bilingual Docs & Changelog Website (`website/`), bilingual `README.md` / `README.id.md`, and step-by-step `docs/INSTALLATION.md` / `docs/INSTALLATION.id.md`.
 
-[Unreleased]: https://github.com/kevinap29/vaultra/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/kevinap29/vaultra/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/kevinap29/vaultra/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kevinap29/vaultra/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kevinap29/vaultra/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/kevinap29/vaultra/compare/v1.0.0...v1.0.1

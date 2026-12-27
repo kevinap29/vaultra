@@ -424,7 +424,15 @@ public sealed class HttpServerAndOAuth21Tests
         var snippets = await client.GetFromJsonAsync<JsonElement>("/admin/api/setup/snippets");
         var claudeSnippet = snippets.GetProperty("claudeDesktopStdio").GetString();
         var cursorSnippet = snippets.GetProperty("cursorStdio").GetString();
+        var cursorHttpSnippet = snippets.GetProperty("cursorHttp").GetString();
+        var antigravitySnippet = snippets.GetProperty("antigravityPat").GetString();
         var composeSnippet = snippets.GetProperty("dockerCompose").GetString();
+        Assert.Contains("\"vaultra\": {", claudeSnippet);
+        Assert.Contains("\"vaultra\": {", cursorSnippet);
+        Assert.Contains("\"vaultra\": {", cursorHttpSnippet);
+        Assert.Contains("\"vaultra\": {", antigravitySnippet);
+        Assert.DoesNotContain("vaultra_memory", antigravitySnippet);
+        Assert.DoesNotContain("vaultra-memory", cursorHttpSnippet);
         Assert.Contains("\"command\": \"vaultra\"", claudeSnippet);
         Assert.Contains("\"command\": \"vaultra\"", cursorSnippet);
         Assert.Contains($"{VaultraTestWebAppFactory.PublicOrigin}/mcp", snippets.GetProperty("mcpUrl").GetString());

@@ -101,11 +101,69 @@ export const PLANNED_ROADMAP: readonly RoadmapItem[] = [
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
 	{
+		id: 'v1.0.4',
+		version: 'v1.0.4',
+		date: '2026-12-27',
+		tests: TEST_COUNT_RATIO,
+		badges: ['latest'],
+		releaseUrl: `${EXTERNAL_LINKS.github}/releases/tag/v1.0.4`,
+		compareUrl: `${EXTERNAL_LINKS.github}/compare/v1.0.3...v1.0.4`,
+		compareLabel: 'v1.0.3...v1.0.4',
+		shaUrl: `${EXTERNAL_LINKS.github}/releases/download/v1.0.4/SHA256SUMS.txt`,
+		hasUpgradeBlock: true,
+		summary: {
+			en: 'Standardized `"vaultra"` MCP Server Key Across All Client Snippets & Two-Way Haspra MCP Ecosystem Pairing Docs',
+			id: 'Standardisasi Key Server MCP `"vaultra"` di Seluruh Snippet Klien & Dokumentasi Pairing Dua Arah dengan Haspra MCP'
+		},
+		groups: [
+			{
+				category: 'fixed',
+				items: [
+					{
+						lead: {
+							en: 'Consistent `"vaultra"` MCP Server Key (`AdminSlices.cs`, `mcp-clients.md`):',
+							id: 'Konsistensi Key Server MCP `"vaultra"` (`AdminSlices.cs`, `mcp-clients.md`):'
+						},
+						text: {
+							en: 'Standardized all 4 Operator Dashboard setup snippets (`Claude Desktop`, `Cursor stdio`, `Cursor HTTP`, `Antigravity IDE`) and bilingual docs from `"vaultra-memory"` / `"vaultra_memory"` to `"vaultra"` so companion SDLC packs (including Haspra Built-In SDLC Pack) auto-detect Vaultra without silent-skip mismatches (Qdrant `PrimaryCollection` remains `"vaultra_memory"`).',
+							id: 'Menyeragamkan seluruh 4 snippet konfigurasi Dasbor Operator (`Claude Desktop`, `Cursor stdio`, `Cursor HTTP`, `Antigravity IDE`) serta dokumentasi EN/ID dari `"vaultra-memory"` / `"vaultra_memory"` menjadi `"vaultra"` agar SDLC pack pendamping (termasuk Built-In SDLC Pack Haspra) otomatis mendeteksi Vaultra tanpa silent-skip (`PrimaryCollection` Qdrant tetap `"vaultra_memory"`).'
+						}
+					}
+				]
+			},
+			{
+				category: 'changed',
+				items: [
+					{
+						lead: {
+							en: 'Two-Way Haspra MCP Ecosystem Cross-Links & Pairing Guide:',
+							id: 'Tautan Silang & Panduan Pairing Ekosistem Haspra MCP Dua Arah:'
+						},
+						text: {
+							en: 'Added a dedicated **Pairing with Haspra MCP** section to EN/ID `mcp-clients.md`, linked Haspra MCP in `README.md`, `README.id.md`, and the docs website footer, and synced all runtime/website version manifests to `v1.0.4` (`86/86` tests passing).',
+							id: 'Menambahkan bagian **Pairing dengan Haspra MCP** di `mcp-clients.md` EN/ID, menautkan Haspra MCP di `README.md`, `README.id.md`, serta footer situs dokumentasi, dan menyinkronkan seluruh manifest versi runtime/situs ke `v1.0.4` (`86/86` tes lolos).'
+						}
+					},
+					{
+						lead: {
+							en: 'Standalone Docker (GHCR) Installation & Security Docs Parity:',
+							id: 'Panduan Instalasi Docker Standalone (GHCR) & Paritas Dokumentasi Keamanan:'
+						},
+						text: {
+							en: 'Updated the landing page Hero Docker tab, EN/ID `quick-start.md`, `installation-update.md`, `docs/INSTALLATION*.md`, and `README*.md` with zero-clone `docker pull` / `docker run` commands (HTTP `:8100` & OCI `--stdio`) plus explicit `git clone` steps for Compose profiles, and documented `VaultraOptionsBinder` and scoped OAuth 2.1 consent CSP in EN/ID `security-oauth.md`.',
+							id: 'Memperbarui tab Docker di Hero landing page, `quick-start.md` EN/ID, `installation-update.md`, `docs/INSTALLATION*.md`, serta `README*.md` dengan perintah `docker pull` / `docker run` langsung tanpa clone (HTTP `:8100` & OCI `--stdio`) plus langkah `git clone` untuk profil Compose, serta mendokumentasikan `VaultraOptionsBinder` dan CSP consent OAuth 2.1 di `security-oauth.md` EN/ID.'
+						}
+					}
+				]
+			}
+		]
+	},
+	{
 		id: 'v1.0.3',
 		version: 'v1.0.3',
 		date: '2026-12-27',
 		tests: TEST_COUNT_RATIO,
-		badges: ['latest', 'security'],
+		badges: ['security'],
 		releaseUrl: `${EXTERNAL_LINKS.github}/releases/tag/v1.0.3`,
 		compareUrl: `${EXTERNAL_LINKS.github}/compare/v1.0.2...v1.0.3`,
 		compareLabel: 'v1.0.2...v1.0.3',
