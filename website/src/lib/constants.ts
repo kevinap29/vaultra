@@ -1,5 +1,5 @@
 export const SITE_NAME = 'Vaultra MCP';
-export const APP_VERSION = 'v1.0.3';
+export const APP_VERSION = 'v1.0.4';
 export const TEST_COUNT_RATIO = '86/86';
 export const DEFAULT_DOC_SLUG = 'quick-start';
 
@@ -19,6 +19,7 @@ export const EXTERNAL_LINKS = {
 	discussions: 'https://github.com/kevinap29/vaultra/discussions',
 	kofi: 'https://ko-fi.com/kevinap29',
 	trakteer: 'https://trakteer.id/kevinap29',
+	haspra: 'https://kevinap29.github.io/haspra',
 	mainapidev: 'https://mainapidev.web.id',
 	portfolio: 'https://kevinap29.github.io'
 } as const;
@@ -48,8 +49,8 @@ export const INSTALL_SNIPPETS: readonly InstallSnippet[] = [
 	{
 		id: 'docker',
 		label: 'Docker',
-		badge: 'cap_drop: ALL',
-		cmd: 'docker compose -f deploy/docker-compose.yml up -d && docker compose -f deploy/docker-compose.yml run --rm vaultra doctor'
+		badge: 'GHCR · cap_drop: ALL',
+		cmd: 'docker run --rm -p 127.0.0.1:8100:8100 -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4'
 	},
 	{
 		id: 'stdio',

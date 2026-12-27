@@ -34,6 +34,9 @@ headings:
   - id: gemini-web-oauth
     text: Gemini Web Custom MCP Connector (OAuth 2.1 + PKCE S256)
     level: 2
+  - id: pairing-with-haspra
+    text: Pairing with Haspra MCP (Local Workspace + Memory)
+    level: 2
   - id: verify-connection
     text: Verifying Client Connectivity
     level: 2
@@ -114,7 +117,7 @@ In Antigravity's MCP configuration file (`mcp_config.json`), use `serverUrl` wit
 ```json
 {
   "mcpServers": {
-    "vaultra_memory": {
+    "vaultra": {
       "serverUrl": "https://memory.yourdomain.com/mcp",
       "headers": {
         "Authorization": "Bearer vlt_live_<YOUR_PAT>"
@@ -206,6 +209,31 @@ Vaultra MCP implements Dual RFC 9728 + RFC 8414 discovery and OAuth 2.1 Authoriz
 6. Once approved, Gemini exchanges the authorization code + PKCE verifier at `/oauth/token` and persists rotating refresh tokens (`vlt_rt_*`) automatically.
 
 > **Security:** By default, `Vaultra.Auth.AllowedRedirectUriPatterns` allows `https://*.google.com/*` plus loopback callbacks (`http://127.0.0.1:*/*`, `http://localhost:*/*`, `http://[::1]:*/*`). If you connect another web OAuth client, add its exact origin pattern in `vaultra.json`.
+
+## Pairing with Haspra MCP (Local Workspace + Memory) {#pairing-with-haspra}
+
+Pair **Vaultra MCP** with **[Haspra MCP](https://kevinap29.github.io/haspra/)** (local `.NET 10` workspace MCP bridge with 5-Gate security and Built-In SDLC Pack) in the same client config so agents automatically query Vaultra (`memory_search`) during discovery and persist architectural decisions (`memory_store`) after verification:
+
+```json
+{
+  "mcpServers": {
+    "haspra": {
+      "serverUrl": "http://127.0.0.1:5100/mcp",
+      "headers": {
+        "Authorization": "Bearer haspra_live_<YOUR_HASPRA_PAT>"
+      }
+    },
+    "vaultra": {
+      "serverUrl": "https://memory.yourdomain.com/mcp",
+      "headers": {
+        "Authorization": "Bearer vlt_live_<YOUR_VAULTRA_PAT>"
+      }
+    }
+  }
+}
+```
+
+Keep the server key named `"vaultra"` for automatic detection by Haspra's Built-In SDLC Pack. Vaultra's `SecretGuard` blocks `haspra_*` tokens automatically, while Haspra's `OutputRedactor` scrubs `vlt_*` tokens from command and file outputs.
 
 ## Verifying Client Connectivity {#verify-connection}
 

@@ -34,6 +34,9 @@ headings:
   - id: gemini-web-oauth
     text: Gemini Web Custom MCP Connector (OAuth 2.1 + PKCE S256)
     level: 2
+  - id: pairing-with-haspra
+    text: Pairing dengan Haspra MCP (Workspace Lokal + Memori)
+    level: 2
   - id: verify-connection
     text: Verifikasi Koneksi Klien
     level: 2
@@ -114,7 +117,7 @@ Pada konfigurasi MCP Antigravity (`mcp_config.json`), gunakan properti `serverUr
 ```json
 {
   "mcpServers": {
-    "vaultra_memory": {
+    "vaultra": {
       "serverUrl": "https://memory.domainkamu.com/mcp",
       "headers": {
         "Authorization": "Bearer vlt_live_<PAT_KAMU>"
@@ -206,6 +209,31 @@ Vaultra MCP mengimplementasikan discovery Dual RFC 9728 + RFC 8414 serta OAuth 2
 6. Setelah disetujui, Gemini menukar authorization code + PKCE verifier di `/oauth/token` dan mengelola refresh token bergilir (`vlt_rt_*`) secara otomatis.
 
 > **Keamanan:** Secara bawaan, `Vaultra.Auth.AllowedRedirectUriPatterns` mengizinkan `https://*.google.com/*` serta callback loopback (`http://127.0.0.1:*/*`, `http://localhost:*/*`, `http://[::1]:*/*`). Jika kamu memakai klien OAuth web lain, tambahkan pola origin callback-nya secara eksplisit di `vaultra.json`.
+
+## Pairing dengan Haspra MCP (Workspace Lokal + Memori) {#pairing-with-haspra}
+
+Pasangkan **Vaultra MCP** dengan **[Haspra MCP](https://kevinap29.github.io/haspra/)** (bridge workspace `.NET 10` lokal dengan 5-Gate security & Built-In SDLC Pack) dalam satu file konfigurasi agar agent otomatis menjalankan `memory_search` di tahap discovery dan menyimpan keputusan arsitektur via `memory_store` setelah verifikasi:
+
+```json
+{
+  "mcpServers": {
+    "haspra": {
+      "serverUrl": "http://127.0.0.1:5100/mcp",
+      "headers": {
+        "Authorization": "Bearer haspra_live_<PAT_HASPRA_KAMU>"
+      }
+    },
+    "vaultra": {
+      "serverUrl": "https://memory.domainkamu.com/mcp",
+      "headers": {
+        "Authorization": "Bearer vlt_live_<PAT_VAULTRA_KAMU>"
+      }
+    }
+  }
+}
+```
+
+Pertahankan nama key `"vaultra"` agar terdeteksi otomatis oleh Built-In SDLC Pack Haspra. `SecretGuard` Vaultra secara otomatis memblokir token `haspra_*`, sementara `OutputRedactor` Haspra meredaksi token `vlt_*` dari output file dan command.
 
 ## Verifikasi Koneksi Klien {#verify-connection}
 
