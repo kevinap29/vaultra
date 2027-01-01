@@ -71,7 +71,7 @@ Kamu bisa mengubah lokasi instalasi, mengunci versi tertentu, atau memasok token
 
 | Variabel | Default | Fungsi |
 | :--- | :--- | :--- |
-| `VAULTRA_VERSION` | `latest` | Pin tag rilis spesifik (contoh: `v1.0.4`). |
+| `VAULTRA_VERSION` | `latest` | Pin tag rilis spesifik (contoh: `v1.0.5`). |
 | `VAULTRA_INSTALL_DIR` | `%LOCALAPPDATA%\Vaultra\bin` (Win) / `~/.local/share/vaultra/bin` (Unix) | Direktori tujuan binary `vaultra` dan `db/migrations/`. |
 | `VAULTRA_BIN_DIR` | `~/.local/bin` (khusus Unix) | Direktori tempat wrapper `exec` `vaultra` dibuat. |
 | `VAULTRA_REPO` | `kevinap29/vaultra` | Ganti `owner/repo` untuk fork atau mirror privat. |
@@ -151,8 +151,8 @@ Image OCI resmi diterbitkan ke GitHub Container Registry (`ghcr.io/kevinap29/vau
 
 ```bash
 # 1. Tarik image rilis terpin dan buat OwnerPassphraseHash (prompt bermasker)
-docker pull ghcr.io/kevinap29/vaultra:1.0.4
-docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+docker pull ghcr.io/kevinap29/vaultra:1.0.5
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.5 hash-passphrase
 
 # 2. Jalankan HTTP + Dasbor Operator di 127.0.0.1:8100 (SQLite default tanpa dependensi)
 docker run -d --name vaultra --restart unless-stopped \
@@ -160,10 +160,10 @@ docker run -d --name vaultra --restart unless-stopped \
   -p 127.0.0.1:8100:8100 \
   -v vaultra-data:/app/data \
   -e Vaultra__Auth__OwnerPassphraseHash='<TEMPEL_HASH_DI_SINI>' \
-  ghcr.io/kevinap29/vaultra:1.0.4
+  ghcr.io/kevinap29/vaultra:1.0.5
 
 # Atau jalankan langsung sebagai container MCP --stdio lokal (sesuai paket OCI server.json):
-docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5 --stdio
 ```
 
 **Opsi B — Profil Docker Compose (`sqlite`, `qdrant`, `ollama`):**
@@ -204,7 +204,7 @@ curl -fsS http://127.0.0.1:8100/healthz
 
 ### Tag Image Docker (:latest vs Pin Versi) {#docker-image-tags}
 
-- **Deployment produksi:** Selalu pin tag SemVer permanen seperti `ghcr.io/kevinap29/vaultra:1.0.4` (default di `deploy/docker-compose.yml`) dan `qdrant/qdrant:v1.21.0`, atau digest `@sha256:...` agar rollout konsisten dan *reproducible*.
+- **Deployment produksi:** Selalu pin tag SemVer permanen seperti `ghcr.io/kevinap29/vaultra:1.0.5` (default di `deploy/docker-compose.yml`) dan `qdrant/qdrant:v1.21.0`, atau digest `@sha256:...` agar rollout konsisten dan *reproducible*.
 - **Percobaan lokal & Ollama:** Snippet starter Docker di Dasbor menampilkan `ghcr.io/kevinap29/vaultra:latest` agar pengguna baru mudah mencoba rilis terbaru, sementara profil opsional `ollama` memakai `ollama/ollama:latest` untuk langsung mendukung model embedding terbaru.
 
 ## VPS Ubuntu Produksi (systemd --user & Reverse Proxy) {#ubuntu-vps-systemd}

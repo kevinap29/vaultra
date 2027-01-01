@@ -1,6 +1,6 @@
 export const SITE_NAME = 'Vaultra MCP';
-export const APP_VERSION = 'v1.0.4';
-export const TEST_COUNT_RATIO = '86/86';
+export const APP_VERSION = 'v1.0.5';
+export const TEST_COUNT_RATIO = '88/88';
 export const DEFAULT_DOC_SLUG = 'quick-start';
 
 export const SITE_ORIGIN = 'https://kevinap29.github.io';
@@ -50,7 +50,7 @@ export const INSTALL_SNIPPETS: readonly InstallSnippet[] = [
 		id: 'docker',
 		label: 'Docker',
 		badge: 'GHCR · cap_drop: ALL',
-		cmd: 'docker run --rm -p 127.0.0.1:8100:8100 -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4'
+		cmd: 'docker run --rm -p 127.0.0.1:8100:8100 -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5'
 	},
 	{
 		id: 'stdio',

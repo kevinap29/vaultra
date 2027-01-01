@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Web;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -176,7 +177,7 @@ public sealed class HttpServerAndOAuth21Tests
         Assert.Equal("same-origin", authPage.Headers.GetValues("Referrer-Policy").Single());
         var consentCsp = authPage.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains("base-uri 'self'", consentCsp);
-        Assert.Contains("form-action 'self' https://gemini.google.com;", consentCsp);
+        Assert.Contains("form-action 'self';", consentCsp);
         Assert.DoesNotContain("*", consentCsp);
         var pollCookies = authPage.Headers.GetValues("Set-Cookie").ToArray();
         Assert.Contains(pollCookies, c => c.Contains("vlt_oauth_poll=", StringComparison.Ordinal) &&
@@ -206,7 +207,7 @@ public sealed class HttpServerAndOAuth21Tests
             Assert.Equal(HttpStatusCode.Forbidden, crossResp.StatusCode);
         }
 
-        // 3. Same-origin POST /oauth/authorize approves and redirects with vlt_code_*
+        // 3. Same-origin POST /oauth/authorize approves and returns 200 OK zero-JS redirect trampoline with vlt_code_*
         using var approveReq = new HttpRequestMessage(HttpMethod.Post, "/oauth/authorize")
         {
             Content = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -219,9 +220,21 @@ public sealed class HttpServerAndOAuth21Tests
         approveReq.Headers.Add("Origin", VaultraTestWebAppFactory.PublicOrigin);
         approveReq.Headers.Add("Sec-Fetch-Site", "same-origin");
         var approveResp = await client.SendAsync(approveReq);
-        Assert.Equal(HttpStatusCode.Redirect, approveResp.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, approveResp.StatusCode);
+        Assert.Equal("no-referrer", approveResp.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Equal("DENY", approveResp.Headers.GetValues("X-Frame-Options").Single());
+        var trampolineCsp = approveResp.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("form-action 'none'", trampolineCsp);
+        Assert.Contains("default-src 'none'", trampolineCsp);
 
-        var query = HttpUtility.ParseQueryString(approveResp.Headers.Location!.Query);
+        var trampolineHtml = await approveResp.Content.ReadAsStringAsync();
+        Assert.Contains("<meta http-equiv=\"Refresh\" content=\"0; URL=", trampolineHtml);
+        Assert.Contains("rel=\"noreferrer\"", trampolineHtml);
+        var refreshMatch = Regex.Match(trampolineHtml, @"content=""0;\s*URL=([^""]+)""", RegexOptions.IgnoreCase);
+        Assert.True(refreshMatch.Success, "Expected meta refresh redirect URL in trampoline HTML.");
+        var redirectTarget = new Uri(WebUtility.HtmlDecode(refreshMatch.Groups[1].Value));
+
+        var query = HttpUtility.ParseQueryString(redirectTarget.Query);
         var code = query["code"]!;
         Assert.StartsWith("vlt_code_", code);
         Assert.Equal(state, query["state"]);

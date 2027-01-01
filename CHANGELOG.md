@@ -13,6 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Voyage AI & Cohere embedding adapters
 - Optional Notion & Knowledge Graph backend plugins
 
+## [1.0.5] - 2027-01-01
+
+### Security
+- **Muara Gateway Token (`mur_*`) Parity (`SecretGuard.cs`, `CryptoTokenHelper.cs`, `format.ts`):** Extended `McpInternalTokenRegex`, `PrefixedTokenRegex`, and the Operator Dashboard client-side `SECRET_RULES` 1:1 to block and redact all 7 Muara Gateway token prefixes (`mur_{live,at,rt,sec,code,sess,poll}_*`), verified by synthetic regression tests.
+- **Zero-JS OAuth 2.1 Redirect Trampoline (`OAuthEndpoints.cs`):** Replaced the cross-origin `302 Found` redirect on `POST /oauth/authorize` with a `200 OK` zero-JS `<meta http-equiv="Refresh">` HTML trampoline (`Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Frame-Options: DENY`, `form-action 'none'`) and tightened `GET /oauth/authorize` CSP to strict `form-action 'self'`, unblocking multi-hop Chromium OAuth redirects (such as `oauth-redirect.googleusercontent.com -> gemini.google.com`).
+
+### Added
+- **Official MCP Registry `server.json` Guard Test (`SecurityHardeningTests.cs`):** Added an xUnit guard asserting root `server.json` `description.Length <= 100`, `version == VaultraVersion.Current`, and matching `ghcr.io/kevinap29/vaultra:<version>` OCI identifier (**88/88** tests passing).
+- **Muara Gateway Pairing & `AllowedHosts` Docs (`mcp-clients.md`, `security-oauth.md`):** Documented Streamable HTTP pairing behind Muara Gateway, `AllowedHosts` requirements for Docker Compose bridge mode (`host.docker.internal`), and the zero-JS OAuth 2.1 redirect trampoline.
+
+### Changed
+- **GitHub Pages Dotfile Preservation (`.github/workflows/pages.yml`):** Enabled `include-hidden-files: true` on `actions/upload-pages-artifact@v5.0.1` so `.nojekyll` continues to be packaged into the GitHub Pages artifact.
+- **Workspace Hygiene (`.gitignore`):** Ignored local `/video/` storytelling workspace directory and synced all runtime/website version manifests to `1.0.5`.
+
 ## [1.0.4] - 2026-12-27
 
 ### Fixed
@@ -87,7 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Open-Source Packaging, Docs Website & Bilingual Docs:**
   - Hardened 3-stage `deploy/Dockerfile` (read-only `/app` binaries, writable data/models/vault), `deploy/docker-compose.yml` (`cap_drop: [ALL]`, `no-new-privileges:true`, `sqlite` / `qdrant` / `ollama` profiles), `deploy/systemd/vaultra.service`, SHA-pinned `.github/workflows/{ci,release,pages}.yml` (with Gitleaks secret scanning, NuGet/npm vulnerability checks & GitHub Pages deployment), `.github/FUNDING.yml`, `SECURITY.md`, Apache-2.0 License, bilingual Docs & Changelog Website (`website/`), bilingual `README.md` / `README.id.md`, and step-by-step `docs/INSTALLATION.md` / `docs/INSTALLATION.id.md`.
 
-[Unreleased]: https://github.com/kevinap29/vaultra/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/kevinap29/vaultra/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/kevinap29/vaultra/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/kevinap29/vaultra/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/kevinap29/vaultra/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/kevinap29/vaultra/compare/v1.0.1...v1.0.2

@@ -37,6 +37,9 @@ headings:
   - id: pairing-with-haspra
     text: Pairing dengan Haspra MCP (Workspace Lokal + Memori)
     level: 2
+  - id: pairing-with-muara
+    text: Pairing dengan Muara Gateway (Proxy MCP Terpadu)
+    level: 2
   - id: verify-connection
     text: Verifikasi Koneksi Klien
     level: 2
@@ -233,7 +236,14 @@ Pasangkan **Vaultra MCP** dengan **[Haspra MCP](https://kevinap29.github.io/hasp
 }
 ```
 
-Pertahankan nama key `"vaultra"` agar terdeteksi otomatis oleh Built-In SDLC Pack Haspra. `SecretGuard` Vaultra secara otomatis memblokir token `haspra_*`, sementara `OutputRedactor` Haspra meredaksi token `vlt_*` dari output file dan command.
+Pertahankan nama key `"vaultra"` agar terdeteksi otomatis oleh Built-In SDLC Pack Haspra. `SecretGuard` Vaultra secara otomatis memblokir token `haspra_*` dan `mur_*`, sementara `OutputRedactor` Haspra meredaksi token `vlt_*` dari output file dan command.
+
+## Pairing dengan Muara Gateway (Proxy MCP Terpadu) {#pairing-with-muara}
+
+Vaultra langsung kompatibel sebagai upstream Streamable HTTP di balik **[Muara Gateway](https://github.com/kevinap29/muara)** (`Stateless = true`, autentikasi PAT Bearer, dan header `Origin` kosong diizinkan untuk komunikasi server-to-server). `SecretGuard` dan redaktor log Vaultra secara otomatis memblokir serta meredaksi token `mur_{live,at,rt,sec,code,sess,poll}_*` milik Muara.
+
+* **Mode native (`systemd`) atau Docker `network_mode: host`:** Arahkan URL upstream Muara ke `http://127.0.0.1:8101/mcp` (atau domain HTTPS publik Anda). Bawaan `AllowedHosts` Vaultra (`localhost;127.0.0.1`) langsung berjalan tanpa konfigurasi host tambahan.
+* **Mode bridge Docker Compose:** Jika Muara memanggil Vaultra melalui `http://host.docker.internal:8101/mcp`, tambahkan `host.docker.internal` ke `AllowedHosts` Vaultra (misalnya `AllowedHosts=localhost;127.0.0.1;host.docker.internal`) agar Host Filtering ASP.NET Core menerima permintaan bridge tersebut.
 
 ## Verifikasi Koneksi Klien {#verify-connection}
 

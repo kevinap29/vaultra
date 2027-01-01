@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Encodings.Web;
 using Microsoft.Extensions.Options;
 using VaultraMcp.Core.Common;
 using VaultraMcp.Core.Infrastructure.Auth;
@@ -56,12 +57,8 @@ public static class OAuthEndpoints
                     statusCode: result.StatusCode);
             }
 
-            var formAction = IsSafeCspOrigin(result.RedirectOrigin)
-                ? $"'self' {result.RedirectOrigin}"
-                : "'self'";
-
             context.Response.Headers["Content-Security-Policy"] =
-                $"default-src 'self'; script-src 'nonce-{cspNonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action {formAction}; frame-ancestors 'none'";
+                $"default-src 'self'; script-src 'nonce-{cspNonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
             context.Response.Cookies.Append(
                 VaultraConstants.OAuthPollCookieName,
@@ -138,7 +135,7 @@ public static class OAuthEndpoints
                         Path = "/oauth/authorize"
                     });
 
-                return Results.Redirect(result.RedirectUrl, permanent: false);
+                return RenderRedirectTrampolineHtml(context, result.RedirectUrl);
             }
 
             return Results.Json(
@@ -325,6 +322,61 @@ public static class OAuthEndpoints
                string.IsNullOrEmpty(uri.Query) &&
                string.IsNullOrEmpty(uri.Fragment) &&
                uri.AbsolutePath == "/";
+    }
+
+    private static IResult RenderRedirectTrampolineHtml(HttpContext context, string targetUrl)
+    {
+        var encUrl = HtmlEncoder.Default.Encode(targetUrl);
+
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        ApplyNoStoreHeaders(context.Response);
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+
+        var html = $$"""
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <meta http-equiv="Refresh" content="0; URL={{encUrl}}" />
+              <title>Redirecting — Vaultra MCP</title>
+              <style>
+                * { box-sizing: border-box; }
+                body {
+                  margin: 0; min-height: 100vh; display: grid; place-items: center;
+                  background: #09090B; color: #F4F4F5;
+                  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                  padding: 16px;
+                }
+                .card {
+                  width: 100%; max-width: 420px; background: #18181B;
+                  border: 1px solid #27272A; border-radius: 12px; padding: 24px;
+                }
+                .brand { color: #38BDF8; font-weight: 600; font-size: 14px; letter-spacing: 0.04em; margin-bottom: 12px; }
+                h1 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+                p { margin: 0 0 18px; font-size: 14px; color: #A1A1AA; line-height: 1.5; }
+                .continue {
+                  display: inline-block; padding: 10px 16px; border-radius: 8px;
+                  background: #0EA5E9; color: #09090B; text-decoration: none;
+                  font-size: 14px; font-weight: 600;
+                }
+              </style>
+            </head>
+            <body>
+              <main class="card">
+                <div class="brand">VAULTRA MCP</div>
+                <h1>Redirecting</h1>
+                <p>Returning to your AI client. If you are not redirected automatically, continue below.</p>
+                <a class="continue" href="{{encUrl}}" rel="noreferrer">Continue</a>
+              </main>
+            </body>
+            </html>
+            """;
+
+        return Results.Content(html, "text/html; charset=utf-8", statusCode: StatusCodes.Status200OK);
     }
 
     private static void ApplyNoStoreHeaders(HttpResponse response)

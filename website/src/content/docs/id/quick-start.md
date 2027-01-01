@@ -77,23 +77,23 @@ vaultra --version
 ```
 
 ```text
-vaultra v1.0.4
+vaultra v1.0.5
 ```
 
 **Docker (GHCR — Tanpa Perlu Git Clone):**
 
 ```bash
 # HTTP + Dasbor Operator di 127.0.0.1:8100 (SQLite default)
-docker pull ghcr.io/kevinap29/vaultra:1.0.4
+docker pull ghcr.io/kevinap29/vaultra:1.0.5
 docker run -d --name vaultra --restart unless-stopped \
   --cap-drop=ALL --security-opt no-new-privileges:true --memory=448m \
   -p 127.0.0.1:8100:8100 \
   -v vaultra-data:/app/data \
   -e Vaultra__Auth__OwnerPassphraseHash='<PBKDF2_HASH>' \
-  ghcr.io/kevinap29/vaultra:1.0.4
+  ghcr.io/kevinap29/vaultra:1.0.5
 
 # Atau jalankan sebagai container MCP --stdio lokal (sesuai paket OCI server.json)
-docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5 --stdio
 ```
 
 > **Tips:** Butuh profil Qdrant atau Ollama? Lihat panduan lengkap di [Profil Docker & Docker Compose](../installation-update/#docker-compose).
@@ -216,7 +216,7 @@ curl -fsS http://127.0.0.1:8100/healthz
 ```json
 {
   "status": "ok",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "controlPlane": "ok",
   "storageProvider": "sqlite",
   "storageHealthy": true,

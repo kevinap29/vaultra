@@ -35,7 +35,7 @@ Tidak butuh `.NET SDK` atau `Node.js`.
      ```
    - Windows PowerShell:
      ```powershell
-     Get-FileHash .\vaultra-v1.0.4-win-x64.zip -Algorithm SHA256
+     Get-FileHash .\vaultra-v1.0.5-win-x64.zip -Algorithm SHA256
      ```
 3. **Ekstrak** arsip dan masukkan foldernya ke `PATH` (pastikan folder `db/migrations/` tetap berdampingan dengan binary `vaultra`).
 4. **Buat konfigurasi starter (`vaultra.json`):**
@@ -74,8 +74,8 @@ Tidak butuh `.NET SDK` atau `Node.js`.
 ### Opsi 2A: `docker run` Langsung (GHCR — Tanpa Perlu Git Clone)
 ```bash
 # 1. Tarik image rilis terpin dan buat OwnerPassphraseHash
-docker pull ghcr.io/kevinap29/vaultra:1.0.4
-docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+docker pull ghcr.io/kevinap29/vaultra:1.0.5
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.5 hash-passphrase
 
 # 2. Jalankan HTTP + Dasbor Operator di 127.0.0.1:8100 (SQLite default)
 docker run -d --name vaultra --restart unless-stopped \
@@ -83,10 +83,10 @@ docker run -d --name vaultra --restart unless-stopped \
   -p 127.0.0.1:8100:8100 \
   -v vaultra-data:/app/data \
   -e Vaultra__Auth__OwnerPassphraseHash='<TEMPEL_HASH_DI_SINI>' \
-  ghcr.io/kevinap29/vaultra:1.0.4
+  ghcr.io/kevinap29/vaultra:1.0.5
 
 # Atau jalankan sebagai container MCP --stdio lokal (sesuai manifest OCI server.json):
-docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5 --stdio
 ```
 
 ### Opsi 2B: Profil Docker Compose (`sqlite`, `qdrant`, `ollama`)
@@ -127,7 +127,7 @@ Buka `http://127.0.0.1:8100/dashboard` dan login memakai passphrase kamu.
 ### Kenapa `:latest` Dipakai di Profil Opsional Ollama & Snippet Starter?
 - `deploy/docker-compose.yml` memakai `ollama/ollama:latest` pada profil lokal `ollama` supaya developer langsung mendapat dukungan model embedding baru tanpa harus rutin mengedit compose file.
 - Tab **Providers & Setup → Docker Compose** di Dashboard menampilkan `ghcr.io/kevinap29/vaultra:latest` sebagai snippet starter agar pengguna baru mudah langsung mencoba rilis terbaru.
-- **Praktik terbaik produksi:** Selalu ganti `:latest` dengan tag semver permanen atau digest (mis. `ghcr.io/kevinap29/vaultra:1.0.4`, `qdrant/qdrant:v1.21.0`, atau `ollama/ollama:<versi-spesifik>`) agar deployment selalu konsisten dan reproducible.
+- **Praktik terbaik produksi:** Selalu ganti `:latest` dengan tag semver permanen atau digest (mis. `ghcr.io/kevinap29/vaultra:1.0.5`, `qdrant/qdrant:v1.21.0`, atau `ollama/ollama:<versi-spesifik>`) agar deployment selalu konsisten dan reproducible.
 
 ---
 

@@ -10,7 +10,7 @@ public static partial class CryptoTokenHelper
     private const int SaltSizeBytes = 16;
     private const int HashSizeBytes = 32;
 
-    [GeneratedRegex(@"\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll))_[A-Za-z0-9_-]{6,}\b", RegexOptions.Compiled, 100)]
+    [GeneratedRegex(@"\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll)|mur_(?:live|at|rt|sec|code|sess|poll))_[A-Za-z0-9_-]{6,}\b", RegexOptions.Compiled, 100)]
     private static partial Regex PrefixedTokenRegex();
 
     [GeneratedRegex(@"\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{6,}\b|\bgithub_pat_[A-Za-z0-9_]{12,}\b|\bglpat-[A-Za-z0-9_-]{6,}\b|\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}\b|\bAIza[0-9A-Za-z\-_]{35}\b", RegexOptions.Compiled, 100)]

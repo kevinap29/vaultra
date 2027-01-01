@@ -7,7 +7,7 @@ import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
 	define: {
-		__APP_VERSION__: JSON.stringify(pkg.version ?? '1.0.4')
+		__APP_VERSION__: JSON.stringify(pkg.version ?? '1.0.5')
 	},
 	plugins: [
 		tailwindcss(),
