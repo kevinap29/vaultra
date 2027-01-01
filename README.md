@@ -124,16 +124,16 @@ vaultra update
 
 ```bash
 # Quick standalone container (no git clone required):
-docker pull ghcr.io/kevinap29/vaultra:1.0.4
-docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+docker pull ghcr.io/kevinap29/vaultra:1.0.5
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.5 hash-passphrase
 docker run -d --name vaultra --restart unless-stopped \
   --cap-drop=ALL --security-opt no-new-privileges:true --memory=448m \
   -p 127.0.0.1:8100:8100 -v vaultra-data:/app/data \
   -e Vaultra__Auth__OwnerPassphraseHash='<PASTE_HASH_HERE>' \
-  ghcr.io/kevinap29/vaultra:1.0.4
+  ghcr.io/kevinap29/vaultra:1.0.5
 
 # Or local --stdio OCI container (matches server.json):
-docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5 --stdio
 ```
 
 Or with full **Docker Compose profiles** after cloning the repository:
@@ -155,7 +155,7 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 
 > **Note on Docker Image Tags (`:latest` vs Pinned Versions):**
 > - In `deploy/docker-compose.yml`, the optional `ollama` profile uses `ollama/ollama:latest` so local developers immediately get support for newly released embedding models, and the Dashboard starter snippet displays `ghcr.io/kevinap29/vaultra:latest` for zero-friction onboarding.
-> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra:1.0.4`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
+> - For **production deployments**, always pin immutable semver tags (for example `ghcr.io/kevinap29/vaultra:1.0.5`, `qdrant/qdrant:v1.21.0`, or a specific `ollama/ollama:<version>` / `@sha256:...` digest) to guarantee reproducible rollouts.
 
 > Need full step-by-step instructions for **Prebuilt Binaries (Windows/macOS/Linux)**, **Docker**, **Build from Source**, **Ubuntu VPS (`systemd`)**, and **connecting Claude Desktop / Cursor / Antigravity / Gemini Web / Obsidian**? Read the complete [Installation Guide](docs/INSTALLATION.md) ([Panduan Instalasi Bahasa Indonesia](docs/INSTALLATION.id.md)).
 

@@ -37,6 +37,9 @@ headings:
   - id: pairing-with-haspra
     text: Pairing with Haspra MCP (Local Workspace + Memory)
     level: 2
+  - id: pairing-with-muara
+    text: Pairing with Muara Gateway (Unified MCP Proxy)
+    level: 2
   - id: verify-connection
     text: Verifying Client Connectivity
     level: 2
@@ -233,7 +236,14 @@ Pair **Vaultra MCP** with **[Haspra MCP](https://kevinap29.github.io/haspra/)** 
 }
 ```
 
-Keep the server key named `"vaultra"` for automatic detection by Haspra's Built-In SDLC Pack. Vaultra's `SecretGuard` blocks `haspra_*` tokens automatically, while Haspra's `OutputRedactor` scrubs `vlt_*` tokens from command and file outputs.
+Keep the server key named `"vaultra"` for automatic detection by Haspra's Built-In SDLC Pack. Vaultra's `SecretGuard` blocks `haspra_*` and `mur_*` tokens automatically, while Haspra's `OutputRedactor` scrubs `vlt_*` tokens from command and file outputs.
+
+## Pairing with Muara Gateway (Unified MCP Proxy) {#pairing-with-muara}
+
+Vaultra works out of the box as a Streamable HTTP upstream behind **[Muara Gateway](https://github.com/kevinap29/muara)** (`Stateless = true`, PAT Bearer authentication, and absent `Origin` allowed for server-to-server requests). Vaultra's `SecretGuard` and log redactor automatically block and scrub Muara's `mur_{live,at,rt,sec,code,sess,poll}_*` tokens.
+
+* **Native (`systemd`) or Docker `network_mode: host`:** Point Muara's upstream URL to `http://127.0.0.1:8101/mcp` (or your public HTTPS domain). Vaultra's default `AllowedHosts` (`localhost;127.0.0.1`) works with zero extra host configuration.
+* **Docker Compose bridge mode:** If Muara calls Vaultra via `http://host.docker.internal:8101/mcp`, add `host.docker.internal` to Vaultra's `AllowedHosts` (for example `AllowedHosts=localhost;127.0.0.1;host.docker.internal`) so ASP.NET Core Host Filtering accepts the bridged request.
 
 ## Verifying Client Connectivity {#verify-connection}
 

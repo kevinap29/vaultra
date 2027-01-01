@@ -3,7 +3,7 @@
   "name": "io.github.kevinap29/vaultra",
   "title": "Vaultra MCP",
   "description": "Pluggable local-first AI memory vault for SQLite Hybrid, Qdrant, and Obsidian with 9 MCP tools.",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "websiteUrl": "https://kevinap29.github.io/vaultra/",
   "repository": {
     "url": "https://github.com/kevinap29/vaultra",
@@ -24,7 +24,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/kevinap29/vaultra:1.0.4",
+      "identifier": "ghcr.io/kevinap29/vaultra:1.0.5",
       "transport": {
         "type": "stdio"
       },

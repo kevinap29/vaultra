@@ -120,16 +120,16 @@ vaultra download-model --preset bge-small-en-v1.5
 
 ```bash
 # Container langsung dari GHCR (tanpa perlu git clone):
-docker pull ghcr.io/kevinap29/vaultra:1.0.4
-docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+docker pull ghcr.io/kevinap29/vaultra:1.0.5
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.5 hash-passphrase
 docker run -d --name vaultra --restart unless-stopped \
   --cap-drop=ALL --security-opt no-new-privileges:true --memory=448m \
   -p 127.0.0.1:8100:8100 -v vaultra-data:/app/data \
   -e Vaultra__Auth__OwnerPassphraseHash='<TEMPEL_HASH_DI_SINI>' \
-  ghcr.io/kevinap29/vaultra:1.0.4
+  ghcr.io/kevinap29/vaultra:1.0.5
 
 # Atau container OCI --stdio lokal (sesuai server.json):
-docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5 --stdio
 ```
 
 Atau dengan **profil Docker Compose** lengkap setelah clone repo:
@@ -151,7 +151,7 @@ docker compose -f deploy/docker-compose.yml --profile ollama up -d
 
 > **Catatan Soal Tag Docker `:latest` vs Pin Versi:**
 > - Di `deploy/docker-compose.yml`, profil opsional `ollama` memakai `ollama/ollama:latest` supaya developer lokal otomatis mendapat dukungan model embedding terbaru, dan snippet starter di Dashboard menampilkan `ghcr.io/kevinap29/vaultra:latest` agar mudah dicoba.
-> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra:1.0.4`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
+> - Untuk **lingkungan produksi**, selalu pin tag versi eksplisit (contoh: `ghcr.io/kevinap29/vaultra:1.0.5`, `qdrant/qdrant:v1.21.0`, atau versi spesifik `ollama/ollama:<versi>` / `@sha256:...`) supaya deploy tetap deterministik dan reproducible.
 
 ---
 

@@ -4,10 +4,11 @@ title = "Vaultra MCP Gitleaks Config"
 useDefault = true
 
 [[allowlists]]
-description = "Exclude generated caches and non-secret synthetic prototype placeholders"
+description = "Exclude generated caches, local ignored video workspace, and non-secret synthetic prototype placeholders"
 paths = [
   '''^graphify-out/''',
-  '''^_prototypes/'''
+  '''^_prototypes/''',
+  '''^video/'''
 ]
 
 [[allowlists]]

@@ -32,6 +32,9 @@ vaultra.json
 _prototypes/
 graphify-out/
 
+# Local video storytelling workspace (isolated from Vaultra MCP repo)
+/video/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

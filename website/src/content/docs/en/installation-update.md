@@ -151,8 +151,8 @@ Official multi-stage OCI images are published to GitHub Container Registry (`ghc
 
 ```bash
 # 1. Pull pinned release image and generate an OwnerPassphraseHash (masked prompt)
-docker pull ghcr.io/kevinap29/vaultra:1.0.4
-docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.4 hash-passphrase
+docker pull ghcr.io/kevinap29/vaultra:1.0.5
+docker run --rm -it ghcr.io/kevinap29/vaultra:1.0.5 hash-passphrase
 
 # 2. Start HTTP + Operator Dashboard on 127.0.0.1:8100 (zero-dep SQLite default)
 docker run -d --name vaultra --restart unless-stopped \
@@ -160,10 +160,10 @@ docker run -d --name vaultra --restart unless-stopped \
   -p 127.0.0.1:8100:8100 \
   -v vaultra-data:/app/data \
   -e Vaultra__Auth__OwnerPassphraseHash='<PASTE_HASH_HERE>' \
-  ghcr.io/kevinap29/vaultra:1.0.4
+  ghcr.io/kevinap29/vaultra:1.0.5
 
 # Or run directly as a local --stdio MCP container (matches server.json OCI entry):
-docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.4 --stdio
+docker run -i --rm -v vaultra-data:/app/data ghcr.io/kevinap29/vaultra:1.0.5 --stdio
 ```
 
 **Option B — Docker Compose Profiles (`sqlite`, `qdrant`, `ollama`):**
@@ -204,7 +204,7 @@ curl -fsS http://127.0.0.1:8100/healthz
 
 ### Image Tags (:latest vs Pinned Versions) {#docker-image-tags}
 
-- **Production deployments:** Always pin immutable SemVer tags such as `ghcr.io/kevinap29/vaultra:1.0.4` (the default in `deploy/docker-compose.yml`) and `qdrant/qdrant:v1.21.0`, or an exact `@sha256:...` digest, for deterministic rollouts.
+- **Production deployments:** Always pin immutable SemVer tags such as `ghcr.io/kevinap29/vaultra:1.0.5` (the default in `deploy/docker-compose.yml`) and `qdrant/qdrant:v1.21.0`, or an exact `@sha256:...` digest, for deterministic rollouts.
 - **Local onboarding & Ollama:** The Dashboard's quick-start Docker snippet displays `ghcr.io/kevinap29/vaultra:latest` for frictionless trials, and the optional `ollama` profile uses `ollama/ollama:latest` so developers receive newly released embedding models without editing Compose files.
 
 ## Production Ubuntu VPS (systemd --user & Reverse Proxy) {#ubuntu-vps-systemd}

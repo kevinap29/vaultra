@@ -101,11 +101,79 @@ export const PLANNED_ROADMAP: readonly RoadmapItem[] = [
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
 	{
+		id: 'v1.0.5',
+		version: 'v1.0.5',
+		date: '2027-01-01',
+		tests: TEST_COUNT_RATIO,
+		badges: ['latest', 'security'],
+		releaseUrl: `${EXTERNAL_LINKS.github}/releases/tag/v1.0.5`,
+		compareUrl: `${EXTERNAL_LINKS.github}/compare/v1.0.4...v1.0.5`,
+		compareLabel: 'v1.0.4...v1.0.5',
+		shaUrl: `${EXTERNAL_LINKS.github}/releases/download/v1.0.5/SHA256SUMS.txt`,
+		hasUpgradeBlock: true,
+		summary: {
+			en: 'Muara Gateway Token Security Parity, Zero-JS OAuth 2.1 Redirect Trampoline, MCP Registry Guard & Pairing Docs',
+			id: 'Paritas Keamanan Token Muara Gateway, Trampoline Redirect OAuth 2.1 Tanpa JS, Guard MCP Registry & Panduan Pairing'
+		},
+		groups: [
+			{
+				category: 'security',
+				items: [
+					{
+						lead: {
+							en: 'Muara Gateway Token (`mur_*`) SecretGuard & Redaction Parity (`SecretGuard.cs`, `CryptoTokenHelper.cs`, `format.ts`):',
+							id: 'Paritas SecretGuard & Redaksi Token Muara Gateway (`mur_*`) (`SecretGuard.cs`, `CryptoTokenHelper.cs`, `format.ts`):'
+						},
+						text: {
+							en: 'Extended `McpInternalTokenRegex`, `PrefixedTokenRegex`, and the Operator Dashboard client-side `SECRET_RULES` 1:1 to block and scrub all 7 Muara Gateway token prefixes (`mur_{live,at,rt,sec,code,sess,poll}_*`), backed by synthetic regression tests.',
+							id: 'Memperluas `McpInternalTokenRegex`, `PrefixedTokenRegex`, dan `SECRET_RULES` sisi klien Dasbor Operator 1:1 untuk memblokir dan meredaksi seluruh 7 prefix token Muara Gateway (`mur_{live,at,rt,sec,code,sess,poll}_*`), lengkap dengan tes regresi sintetis.'
+						}
+					},
+					{
+						lead: {
+							en: 'Zero-JS OAuth 2.1 Redirect Trampoline (`OAuthEndpoints.cs`):',
+							id: 'Trampoline Redirect OAuth 2.1 Tanpa JS (`OAuthEndpoints.cs`):'
+						},
+						text: {
+							en: 'Replaced the cross-origin `302 Found` redirect on `POST /oauth/authorize` with a `200 OK` zero-JS `<meta http-equiv="Refresh">` HTML trampoline (`Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Frame-Options: DENY`, `form-action \'none\'`) and tightened `GET /oauth/authorize` CSP to strict `form-action \'self\'`, unblocking multi-hop Chromium OAuth redirects.',
+							id: 'Mengganti redirect `302 Found` lintas-origin pada `POST /oauth/authorize` dengan trampoline HTML `200 OK` tanpa JS (`<meta http-equiv="Refresh">`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Frame-Options: DENY`, `form-action \'none\'`) serta memperketat CSP `GET /oauth/authorize` menjadi `form-action \'self\'` untuk mencegah blokir redirect multi-hop Chromium.'
+						}
+					}
+				]
+			},
+			{
+				category: 'added',
+				items: [
+					{
+						lead: {
+							en: 'Official MCP Registry `server.json` Guard Test (`SecurityHardeningTests.cs`):',
+							id: 'Tes Guard Manifest `server.json` Official MCP Registry (`SecurityHardeningTests.cs`):'
+						},
+						text: {
+							en: 'Added an automated xUnit guard asserting root `server.json` `description.Length <= 100`, exact `VaultraVersion.Current` parity, and matching `ghcr.io/kevinap29/vaultra:<version>` OCI identifier (`88/88` tests passing).',
+							id: 'Menambahkan tes xUnit otomatis yang memastikan `description.Length <= 100` pada `server.json` root, keselarasan `VaultraVersion.Current`, dan tag OCI `ghcr.io/kevinap29/vaultra:<version>` (`88/88` tes lolos).'
+						}
+					},
+					{
+						lead: {
+							en: 'Muara Gateway Pairing & `AllowedHosts` Guide (`mcp-clients.md`, `security-oauth.md`):',
+							id: 'Panduan Pairing Muara Gateway & `AllowedHosts` (`mcp-clients.md`, `security-oauth.md`):'
+						},
+						text: {
+							en: 'Documented Streamable HTTP pairing behind Muara Gateway alongside `AllowedHosts` rules (`127.0.0.1` native/host mode vs `host.docker.internal` in Docker Compose bridge mode), and enabled `include-hidden-files: true` in `pages.yml` for `upload-pages-artifact@v5`.',
+							id: 'Mendokumentasikan pairing Streamable HTTP di balik Muara Gateway beserta aturan `AllowedHosts` (mode native/host `127.0.0.1` vs `host.docker.internal` pada mode bridge Docker Compose), serta mengaktifkan `include-hidden-files: true` di `pages.yml` untuk `upload-pages-artifact@v5`.'
+						}
+					}
+				]
+			}
+		]
+	},
+	{
 		id: 'v1.0.4',
 		version: 'v1.0.4',
 		date: '2026-12-27',
-		tests: TEST_COUNT_RATIO,
-		badges: ['latest'],
+		tests: '86/86',
+		badges: [],
 		releaseUrl: `${EXTERNAL_LINKS.github}/releases/tag/v1.0.4`,
 		compareUrl: `${EXTERNAL_LINKS.github}/compare/v1.0.3...v1.0.4`,
 		compareLabel: 'v1.0.3...v1.0.4',

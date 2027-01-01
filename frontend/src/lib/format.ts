@@ -62,8 +62,8 @@ const SECRET_RULES: readonly { rule: string; label: string; regex: RegExp }[] = 
 	},
 	{
 		rule: 'mcp_internal_token',
-		label: 'Vaultra / Central Memory / Haspra token prefix',
-		regex: /\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll))_[A-Za-z0-9_-]{10,}\b/
+		label: 'Vaultra / Central Memory / Haspra / Muara token prefix',
+		regex: /\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll)|mur_(?:live|at|rt|sec|code|sess|poll))_[A-Za-z0-9_-]{10,}\b/
 	},
 	{
 		rule: 'inline_credential_assignment',
@@ -375,7 +375,7 @@ export function buildMarkdownPreview(hit: MemorySearchHitDto, namespace: string)
 
 export function formatSemVerTag(
 	version: string | null | undefined,
-	fallback = '1.0.4'
+	fallback = '1.0.5'
 ): string {
 	const raw = (version?.trim() || fallback.trim() || '1.0.4').replace(/^v+/i, '');
 	return `v${raw || '1.0.4'}`;

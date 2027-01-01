@@ -59,7 +59,7 @@ public static partial class SecretGuard
     [GeneratedRegex(@"\bAIza[0-9A-Za-z\-_]{35}\b", RegexOptions.Compiled, 100)]
     private static partial Regex GoogleApiKeyRegex();
 
-    [GeneratedRegex(@"\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll))_[A-Za-z0-9_-]{10,}\b", RegexOptions.Compiled, 100)]
+    [GeneratedRegex(@"\b(?:vlt_(?:live|at|rt|sec|code|sess|poll)|cmm_(?:live|at|rt|sec|code|sess|poll)|haspra_(?:live|at|rt|secret|code|poll)|mur_(?:live|at|rt|sec|code|sess|poll))_[A-Za-z0-9_-]{10,}\b", RegexOptions.Compiled, 100)]
     private static partial Regex McpInternalTokenRegex();
 
     [GeneratedRegex(@"(?i)\b(?:api_key|apikey|secret_key|access_token|refresh_token|client_secret|qdrant_api_key|gemini_api_key|openai_api_key|owner_passphrase|password|passwd)\s*[:=]\s*['""]?[^\s'""]{8,}", RegexOptions.Compiled, 100)]

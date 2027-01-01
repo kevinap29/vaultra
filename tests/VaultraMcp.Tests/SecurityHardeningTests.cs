@@ -617,7 +617,7 @@ public sealed class SecurityHardeningTests
 
         var consentCsp = okResp.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains("base-uri 'self'", consentCsp);
-        Assert.Contains("form-action 'self' https://gemini.google.com;", consentCsp);
+        Assert.Contains("form-action 'self';", consentCsp);
         Assert.DoesNotContain("*", consentCsp);
 
         var dbFactory = factory.Services.GetRequiredService<IDbContextFactory<ControlPlaneDbContext>>();
@@ -1094,6 +1094,39 @@ public sealed class SecurityHardeningTests
         catch
         {
         }
+    }
+
+    [Fact]
+    public void ServerJson_OfficialMcpRegistryManifest_MeetsSchemaAndVersionParity()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        string? serverJsonPath = null;
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "server.json");
+            if (File.Exists(candidate))
+            {
+                serverJsonPath = candidate;
+                break;
+            }
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(serverJsonPath);
+        using var doc = JsonDocument.Parse(File.ReadAllText(serverJsonPath!));
+        var root = doc.RootElement;
+
+        var description = root.GetProperty("description").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(description));
+        Assert.True(description!.Length <= 100, $"server.json description exceeds 100-char MCP Registry limit ({description.Length} chars).");
+
+        var version = root.GetProperty("version").GetString();
+        Assert.Equal(VaultraVersion.Current, version);
+
+        var packages = root.GetProperty("packages");
+        Assert.True(packages.GetArrayLength() >= 1);
+        var ociIdentifier = packages[0].GetProperty("identifier").GetString();
+        Assert.Equal($"ghcr.io/kevinap29/vaultra:{VaultraVersion.Current}", ociIdentifier);
     }
 
     private sealed class NoOpAuditService : IAuditService

@@ -82,6 +82,26 @@ public sealed class QdrantAndSecurityTests
         Assert.DoesNotContain("cmm_live_", redacted);
     }
 
+    [Fact]
+    public void SecretGuardAndRedactor_BlockAndScrubMuaraTokens()
+    {
+        string[] prefixes = ["mur_live_", "mur_at_", "mur_rt_", "mur_sec_", "mur_code_", "mur_sess_", "mur_poll_"];
+        foreach (var prefix in prefixes)
+        {
+            var syntheticToken = string.Concat(prefix, "AbCdEf0123456789");
+            var scan = SecretGuard.Scan($"Authorization token {syntheticToken}");
+            Assert.True(scan.IsBlocked, $"Expected SecretGuard to block {prefix}* token.");
+            Assert.Equal("mcp_internal_token", scan.RuleName);
+
+            var redacted = CryptoTokenHelper.RedactSecrets($"upstream error with {syntheticToken} leaked");
+            Assert.DoesNotContain(prefix, redacted);
+            Assert.DoesNotContain("AbCdEf0123456789", redacted);
+        }
+
+        // Docs mentioning prefix names without a token suffix remain allowed
+        Assert.False(SecretGuard.Scan("Configure Muara mur_live_ PAT prefix guidance safely.").IsBlocked);
+    }
+
     [Theory]
     [InlineData("https://gemini.google.com/oauth/callback", true)]
     [InlineData("https://sub.gemini.google.com/oauth/callback", true)]
