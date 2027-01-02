@@ -19,6 +19,7 @@
 - SHA-256 hashes only in SQLite; zero raw `ex.Message` in HTTP/MCP/health/audit outputs.
 - `SecretGuard` blocks credentials before embed/write; `memory_forget` & `memory_forget_batch` enforce `allow_remote_delete = true`, `browse_only` guard, and `confirm = true`.
 - Anchor runtime dirs as `/data/` and `/models/` in `.gitignore` & `.antigravityignore`.
+- **Vaultra Memory (`repo_name`):** Always use `vaultra` when calling `memory_search`, `memory_list`, or `memory_store`.
 
 ## Build & Test Commands
 ```powershell
