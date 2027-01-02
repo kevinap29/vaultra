@@ -20,6 +20,7 @@ export const EXTERNAL_LINKS = {
 	kofi: 'https://ko-fi.com/kevinap29',
 	trakteer: 'https://trakteer.id/kevinap29',
 	haspra: 'https://kevinap29.github.io/haspra',
+	muara: 'https://github.com/kevinap29/muara',
 	mainapidev: 'https://mainapidev.web.id',
 	portfolio: 'https://kevinap29.github.io'
 } as const;

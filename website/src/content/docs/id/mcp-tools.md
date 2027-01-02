@@ -564,7 +564,7 @@ Tool discovery read-only tanpa parameter wajib. AI agent dapat memanggil `memory
 
 ```json
 {
-  "version": "1.0.3",
+  "version": "1.0.5",
   "provider": "sqlite",
   "embedding_provider": "onnx",
   "embedding_model": "BAAI/bge-small-en-v1.5",

@@ -134,7 +134,7 @@ export const I18N: Record<Lang, Translations> = {
 		footerTagline: 'Built on .NET 10, SQLite WAL, and Svelte 5. Apache-2.0 Open Source.',
 		githubRepo: 'GitHub Repository',
 
-		heroBadgeTests: '86/86 Tests Passing',
+		heroBadgeTests: '88/88 Tests Passing',
 		heroTitlePre: 'Private, pluggable memory vault for ',
 		heroTitleAccent: 'AI Agents',
 		heroSub:
@@ -191,7 +191,7 @@ export const I18N: Record<Lang, Translations> = {
 		changelogTitleAccent: 'Changelog',
 		changelogSub:
 			'Semantic Versioning history for Vaultra MCP — modular .NET 10 memory vault, vaultra CLI & self-updater, OAuth 2.1, SecretGuard, and Operator Dashboard.',
-		changelogTestsPassing: '86/86 Tests Passing',
+		changelogTestsPassing: '88/88 Tests Passing',
 		changelogGithubReleases: 'GitHub Releases',
 		changelogFilterAll: 'All',
 		changelogCatAdded: 'Added',
@@ -252,7 +252,7 @@ export const I18N: Record<Lang, Translations> = {
 		footerTagline: 'Dibangun di atas .NET 10, SQLite WAL, dan Svelte 5. Open Source Apache-2.0.',
 		githubRepo: 'Repositori GitHub',
 
-		heroBadgeTests: '86/86 Tes Lolos',
+		heroBadgeTests: '88/88 Tes Lolos',
 		heroTitlePre: 'Brankas memori privat & pluggable untuk ',
 		heroTitleAccent: 'Agen AI',
 		heroSub:
@@ -309,7 +309,7 @@ export const I18N: Record<Lang, Translations> = {
 		changelogTitleAccent: 'Rilis',
 		changelogSub:
 			'Catatan rilis Semantic Versioning Vaultra MCP — brankas memori .NET 10 modular, CLI vaultra & self-updater, OAuth 2.1, SecretGuard, dan Dasbor Operator.',
-		changelogTestsPassing: '86/86 Tes Lolos',
+		changelogTestsPassing: '88/88 Tes Lolos',
 		changelogGithubReleases: 'Rilis GitHub',
 		changelogFilterAll: 'Semua',
 		changelogCatAdded: 'Ditambahkan',

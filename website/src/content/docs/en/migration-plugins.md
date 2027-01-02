@@ -268,7 +268,7 @@ services.AddSingleton<IMemoryStore>(sp =>
 });
 ```
 
-4. Add xUnit coverage in `tests/VaultraMcp.Tests/` (verifying health, upsert, search, browse, delete, and security boundaries) and confirm the full suite stays green (baseline **86/86 tests passing**):
+4. Add xUnit coverage in `tests/VaultraMcp.Tests/` (verifying health, upsert, search, browse, delete, and security boundaries) and confirm the full suite stays green (baseline **88/88 tests passing**):
 
 ```bash
 dotnet build VaultraMcp.slnx -c Release
