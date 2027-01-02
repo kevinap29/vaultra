@@ -377,6 +377,6 @@ export function formatSemVerTag(
 	version: string | null | undefined,
 	fallback = '1.0.5'
 ): string {
-	const raw = (version?.trim() || fallback.trim() || '1.0.4').replace(/^v+/i, '');
-	return `v${raw || '1.0.4'}`;
+	const raw = (version?.trim() || fallback.trim() || '1.0.5').replace(/^v+/i, '');
+	return `v${raw || '1.0.5'}`;
 }
