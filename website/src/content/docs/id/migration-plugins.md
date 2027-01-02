@@ -268,7 +268,7 @@ services.AddSingleton<IMemoryStore>(sp =>
 });
 ```
 
-4. Tambahkan pengujian xUnit di `tests/VaultraMcp.Tests/` (mencakup cek kesehatan, upsert, search, browse, delete, dan guardrail keamanan) lalu pastikan seluruh suite tetap hijau (baseline **86/86 tes lulus**):
+4. Tambahkan pengujian xUnit di `tests/VaultraMcp.Tests/` (mencakup cek kesehatan, upsert, search, browse, delete, dan guardrail keamanan) lalu pastikan seluruh suite tetap hijau (baseline **88/88 tes lulus**):
 
 ```bash
 dotnet build VaultraMcp.slnx -c Release

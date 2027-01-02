@@ -88,7 +88,7 @@ VAULTRA_GITHUB_TOKEN -> GITHUB_TOKEN -> GH_TOKEN
 **Contoh (memasang versi spesifik dengan token GitHub di Linux/macOS):**
 
 ```bash
-export VAULTRA_VERSION="v1.0.3"
+export VAULTRA_VERSION="v1.0.5"
 export VAULTRA_GITHUB_TOKEN="<FINE_GRAINED_PAT_KAMU>"
 curl -fsSL https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/install.sh | bash
 ```
@@ -98,10 +98,10 @@ curl -fsSL https://raw.githubusercontent.com/kevinap29/vaultra/main/scripts/inst
 ## Instalasi Arsip Manual (Offline / Air-Gapped) {#manual-archive-install}
 
 1. Unduh arsip sesuai platform dari `https://github.com/kevinap29/vaultra/releases` bersama `SHA256SUMS.txt`:
-   - `vaultra-v1.0.3-win-x64.zip`
-   - `vaultra-v1.0.3-linux-x64.tar.gz`
-   - `vaultra-v1.0.3-linux-arm64.tar.gz`
-   - `vaultra-v1.0.3-osx-arm64.tar.gz`
+   - `vaultra-v1.0.5-win-x64.zip`
+   - `vaultra-v1.0.5-linux-x64.tar.gz`
+   - `vaultra-v1.0.5-linux-arm64.tar.gz`
+   - `vaultra-v1.0.5-osx-arm64.tar.gz`
 2. Verifikasi checksum sebelum mengekstrak:
 
 ```bash
@@ -111,7 +111,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\vaultra-v1.0.3-win-x64.zip -Algorithm SHA256
+Get-FileHash .\vaultra-v1.0.5-win-x64.zip -Algorithm SHA256
 ```
 
 3. Ekstrak arsip ke folder khusus dan pastikan direktori `db/migrations/` tetap berdampingan dengan binary `vaultra`.
@@ -132,7 +132,7 @@ vaultra update
 vaultra update --yes
 
 # Pasang atau pin tag rilis SemVer tertentu
-vaultra update --version v1.0.3 --yes
+vaultra update --version v1.0.5 --yes
 ```
 
 Mekanisme keamanan di dalam `vaultra update`:
@@ -342,7 +342,7 @@ npm --prefix frontend ci
 npm --prefix frontend run check
 npm --prefix frontend run build
 
-# 3. Build & jalankan seluruh suite pengujian .NET 10 (86/86 lulus)
+# 3. Build & jalankan seluruh suite pengujian .NET 10 (88/88 lulus)
 dotnet build VaultraMcp.slnx -c Release
 dotnet test VaultraMcp.slnx -c Release --no-build
 
